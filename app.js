@@ -1,357 +1,446 @@
-(function () {
-  const STORAGE_KEY_LINKS = "ms_record_links_v1";
-  const STORAGE_KEY_THEME = "ms_record_theme_v1";
-  const STORAGE_KEY_MEMO = "ms_record_memo_v1";
-  const STORAGE_KEY_MOOD = "ms_record_mood_v1";
-
-  const CATEGORIES = ["All", "Record", "Archive", "Tools", "Inspiration"];
-
-  const els = {
-    todayDate: document.getElementById("todayDate"),
-    todayDay: document.getElementById("todayDay"),
-    themeToggle: document.getElementById("themeToggle"),
-    themeLabel: document.getElementById("themeLabel"),
-    dailyMemo: document.getElementById("dailyMemo"),
-    memoStatus: document.getElementById("memoStatus"),
-    moodPicker: document.getElementById("moodPicker"),
-    categoryTabs: document.getElementById("categoryTabs"),
-    searchInput: document.getElementById("searchInput"),
-    resultCount: document.getElementById("resultCount"),
-    linksGrid: document.getElementById("linksGrid"),
-    emptyState: document.getElementById("emptyState"),
-    exportBtn: document.getElementById("exportBtn"),
-    openAddModal: document.getElementById("openAddModal"),
-    linkModal: document.getElementById("linkModal"),
-    modalTitle: document.getElementById("modalTitle"),
-    closeModal: document.getElementById("closeModal"),
-    cancelModal: document.getElementById("cancelModal"),
-    deleteLinkBtn: document.getElementById("deleteLinkBtn"),
-    linkForm: document.getElementById("linkForm"),
-    editId: document.getElementById("editId"),
-    fieldTitle: document.getElementById("fieldTitle"),
-    fieldUrl: document.getElementById("fieldUrl"),
-    fieldCategory: document.getElementById("fieldCategory"),
-    fieldIcon: document.getElementById("fieldIcon"),
-    fieldDesc: document.getElementById("fieldDesc"),
-    toast: document.getElementById("toast")
+(() => {
+  const STORAGE_KEYS = {
+    theme: "msrecord:theme",
+    memo: "msrecord:daily-memo",
+    mood: "msrecord:daily-mood",
+    roomOverrides: "msrecord:room-objects-v1",
+    extraLinks: "msrecord:extra-links-v1"
   };
 
-  let state = {
-    links: loadLinks(),
-    category: "All",
-    query: ""
-  };
+  const $ = (sel) => document.querySelector(sel);
 
-  /* ---------- Utilities ---------- */
-  function loadLinks() {
+  function loadJson(key, fallback) {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_LINKS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (_) {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {
       // ignore storage errors
-    }
-    return Array.isArray(window.DEFAULT_LINKS) ? [...window.DEFAULT_LINKS] : [];
-  }
-
-  function saveLinks() {
-    try {
-      localStorage.setItem(STORAGE_KEY_LINKS, JSON.stringify(state.links));
-    } catch (_) {
-      // ignore
-    }
-  }
-
-  function formatToday() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    els.todayDate.textContent = `${y}. ${m}. ${d}`;
-    els.todayDay.textContent = days[now.getDay()];
-  }
-
-  function currentMonthStamp() {
-    const now = new Date();
-    return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}`;
-  }
-
-  function getDomain(url) {
-    try {
-      return new URL(url).hostname.replace(/^www\./, "");
-    } catch (_) {
-      return url;
     }
   }
 
   function showToast(msg) {
-    els.toast.textContent = msg;
-    els.toast.classList.add("show");
-    clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => {
-      els.toast.classList.remove("show");
-    }, 2200);
+    const toast = $("#toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 2400);
   }
 
-  /* ---------- Theme ---------- */
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    els.themeLabel.textContent = theme === "night" ? "Night Desk" : "Paper";
+  function getRoomObjects() {
+    const base = Array.isArray(window.ROOM_OBJECTS) ? window.ROOM_OBJECTS : [];
+    const overrides = loadJson(STORAGE_KEYS.roomOverrides, {});
+    return base.map((item) => {
+      const ov = overrides[item.id];
+      return ov ? { ...item, ...ov, hotspot: item.hotspot, image: item.image, color: item.color } : { ...item };
+    });
+  }
+
+  function saveRoomOverride(id, patch) {
+    const overrides = loadJson(STORAGE_KEYS.roomOverrides, {});
+    overrides[id] = { ...(overrides[id] || {}), ...patch };
+    saveJson(STORAGE_KEYS.roomOverrides, overrides);
+  }
+
+  function getExtraLinks() {
+    const saved = loadJson(STORAGE_KEYS.extraLinks, null);
+    if (Array.isArray(saved)) return saved;
+    return Array.isArray(window.DEFAULT_LINKS) ? window.DEFAULT_LINKS.map((x) => ({ ...x })) : [];
+  }
+
+  function saveExtraLinks(list) {
+    saveJson(STORAGE_KEYS.extraLinks, list);
+  }
+
+  function isExternalUrl(url) {
+    return typeof url === "string" && /^https?:\/\//i.test(url.trim());
+  }
+
+  function isLinked(url) {
+    return typeof url === "string" && url.trim().length > 0;
+  }
+
+  function hostOf(url) {
+    if (!isLinked(url)) return "연결 필요";
+    if (!isExternalUrl(url)) return "내부 페이지";
     try {
-      localStorage.setItem(STORAGE_KEY_THEME, theme);
-    } catch (_) {}
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      return "연결 필요";
+    }
+  }
+
+  function renderDate() {
+    const now = new Date();
+    const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    $("#todayDate").textContent = `${yyyy}. ${mm}. ${dd}`;
+    $("#todayDay").textContent = days[now.getDay()];
   }
 
   function initTheme() {
-    let saved = "paper";
-    try {
-      saved = localStorage.getItem(STORAGE_KEY_THEME) || "paper";
-    } catch (_) {}
-    applyTheme(saved);
+    const saved = localStorage.getItem(STORAGE_KEYS.theme) || "paper";
+    document.documentElement.setAttribute("data-theme", saved);
+    $("#themeLabel").textContent = saved === "night" ? "Night" : "Paper";
 
-    els.themeToggle.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme");
-      applyTheme(current === "night" ? "paper" : "night");
+    $("#themeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "night" ? "night" : "paper";
+      const next = cur === "night" ? "paper" : "night";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(STORAGE_KEYS.theme, next);
+      $("#themeLabel").textContent = next === "night" ? "Night" : "Paper";
     });
   }
 
-  /* ---------- Daily Memo & Mood ---------- */
   function initMemo() {
-    try {
-      els.dailyMemo.value = localStorage.getItem(STORAGE_KEY_MEMO) || "";
-      const savedMood = localStorage.getItem(STORAGE_KEY_MOOD) || "tea";
-      setMood(savedMood, false);
-    } catch (_) {}
+    const memo = $("#dailyMemo");
+    if (!memo) return;
+    const status = $("#memoStatus");
+    memo.value = localStorage.getItem(STORAGE_KEYS.memo) || "";
 
-    let memoTimer = null;
-    els.dailyMemo.addEventListener("input", () => {
-      els.memoStatus.textContent = "writing...";
-      clearTimeout(memoTimer);
-      memoTimer = setTimeout(() => {
-        try {
-          localStorage.setItem(STORAGE_KEY_MEMO, els.dailyMemo.value);
-        } catch (_) {}
-        els.memoStatus.textContent = "saved";
-      }, 350);
+    memo.addEventListener("input", () => {
+      localStorage.setItem(STORAGE_KEYS.memo, memo.value);
+      if (status) {
+        status.textContent = "saved";
+        clearTimeout(initMemo._t);
+        initMemo._t = setTimeout(() => { status.textContent = "quiet room"; }, 1200);
+      }
     });
 
-    els.moodPicker.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-mood]");
-      if (!btn) return;
-      setMood(btn.dataset.mood, true);
-    });
-  }
-
-  function setMood(mood, persist) {
-    els.moodPicker.querySelectorAll("button").forEach((b) => {
-      b.classList.toggle("active", b.dataset.mood === mood);
-    });
-    if (persist) {
-      try {
-        localStorage.setItem(STORAGE_KEY_MOOD, mood);
-      } catch (_) {}
-    }
-  }
-
-  /* ---------- Render Tabs & Cards ---------- */
-  function renderTabs() {
-    els.categoryTabs.innerHTML = "";
-    CATEGORIES.forEach((cat) => {
-      const count =
-        cat === "All"
-          ? state.links.length
-          : state.links.filter((l) => l.category === cat).length;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab-btn" + (state.category === cat ? " active" : "");
-      btn.innerHTML = `<span>${cat}</span><span class="tab-count">${count}</span>`;
+    const savedMood = localStorage.getItem(STORAGE_KEYS.mood) || "tea";
+    document.querySelectorAll("#moodPicker button").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mood === savedMood);
       btn.addEventListener("click", () => {
-        state.category = cat;
-        renderTabs();
-        renderLinks();
+        localStorage.setItem(STORAGE_KEYS.mood, btn.dataset.mood);
+        document.querySelectorAll("#moodPicker button").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
       });
-      els.categoryTabs.appendChild(btn);
     });
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
+  function renderRoom() {
+    const objects = getRoomObjects();
+    const hotspotsEl = $("#roomHotspots");
+    const gridEl = $("#objectsGrid");
+    hotspotsEl.innerHTML = "";
+    gridEl.innerHTML = "";
 
-  function renderLinks() {
-    const q = state.query.trim().toLowerCase();
-    const filtered = state.links.filter((item) => {
-      const matchesCat = state.category === "All" || item.category === state.category;
-      const matchesQuery =
-        !q ||
-        (item.title || "").toLowerCase().includes(q) ||
-        (item.description || "").toLowerCase().includes(q) ||
-        (item.url || "").toLowerCase().includes(q) ||
-        (item.category || "").toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
-    });
+    const linkedCount = objects.filter((o) => isLinked(o.url)).length;
+    $("#roomStatusPill").textContent = `연결됨 ${linkedCount} / ${objects.length}`;
 
-    els.resultCount.textContent = `${filtered.length}개의 기록`;
-    els.linksGrid.innerHTML = "";
+    objects.forEach((obj) => {
+      const linked = isLinked(obj.url);
+      const hs = obj.hotspot;
 
-    if (filtered.length === 0) {
-      els.emptyState.hidden = false;
-      return;
-    }
+      // Room hotspot button
+      const spot = document.createElement("button");
+      spot.type = "button";
+      spot.className = `hotspot ${linked ? "is-linked" : "is-unlinked"}`;
+      spot.style.left = `${hs.left}%`;
+      spot.style.top = `${hs.top}%`;
+      spot.style.width = `${hs.width}%`;
+      spot.style.height = `${hs.height}%`;
+      spot.style.setProperty("--spot-color", obj.color);
+      spot.setAttribute("aria-label", `${obj.title} ${linked ? "열기" : "링크 연결하기"}`);
+      spot.title = linked ? `${obj.title} 열기` : `${obj.title} — 클릭해 링크 연결`;
 
-    els.emptyState.hidden = true;
+      const pin = document.createElement("span");
+      pin.className = "spot-pin";
+      pin.style.left = `${hs.pinX}%`;
+      pin.style.top = `${hs.pinY}%`;
+      pin.innerHTML = `<span class="spot-dot"></span><span>${obj.shortLabel}</span><span class="spot-badge">${linked ? "▸" : "+"}</span>`;
+      spot.appendChild(pin);
 
-    filtered.forEach((item) => {
-      const card = document.createElement("a");
-      card.className = "link-card";
-      card.href = item.url;
-      card.target = "_blank";
-      card.rel = "noopener noreferrer";
-      card.dataset.cat = item.category || "Record";
-
-      card.innerHTML = `
-        <div class="card-top">
-          <div class="card-icon">${escapeHtml(item.icon || "🔖")}</div>
-          <div class="card-actions">
-            <span class="cat-badge">${escapeHtml(item.category || "Record")}</span>
-            <button type="button" class="card-edit-btn" title="수정" aria-label="${escapeHtml(item.title)} 수정">✎</button>
-          </div>
-        </div>
-        <h3 class="card-title">
-          <span>${escapeHtml(item.title)}</span>
-          <span class="arrow" aria-hidden="true">↗</span>
-        </h3>
-        <p class="card-desc">${escapeHtml(item.description || "")}</p>
-        <div class="card-footer">
-          <span class="card-domain">${escapeHtml(getDomain(item.url))}</span>
-          <span>${escapeHtml(item.updated || "")}</span>
-        </div>
-      `;
-
-      const editBtn = card.querySelector(".card-edit-btn");
-      editBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        openModal(item);
+      spot.addEventListener("click", () => {
+        if (linked) {
+          openTheater(obj);
+        } else {
+          openRoomModal(obj);
+        }
       });
+      hotspotsEl.appendChild(spot);
 
-      els.linksGrid.appendChild(card);
+      // Object showcase card below room
+      const card = document.createElement("article");
+      card.className = "obj-card";
+      card.style.setProperty("--spot-color", obj.color);
+
+      const thumbWrap = document.createElement("div");
+      thumbWrap.className = "obj-thumb-wrap";
+      const img = document.createElement("img");
+      img.className = "obj-thumb";
+      img.src = obj.image;
+      img.alt = obj.title;
+      const chip = document.createElement("span");
+      chip.className = "obj-chip";
+      chip.textContent = obj.category;
+      thumbWrap.append(img, chip);
+
+      const body = document.createElement("div");
+      body.className = "obj-body";
+      const title = document.createElement("h3");
+      title.className = "obj-title";
+      title.textContent = obj.title;
+      const desc = document.createElement("p");
+      desc.className = "obj-desc";
+      desc.textContent = linked ? obj.description : obj.hint;
+
+      const actions = document.createElement("div");
+      actions.className = "obj-actions";
+      if (linked) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "obj-open";
+        btn.textContent = "열기 ▸";
+        btn.addEventListener("click", () => openTheater(obj));
+        actions.appendChild(btn);
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "obj-open is-unlinked";
+        btn.textContent = "링크 연결";
+        btn.addEventListener("click", () => openRoomModal(obj));
+        actions.appendChild(btn);
+      }
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "obj-edit";
+      editBtn.textContent = "수정";
+      editBtn.addEventListener("click", () => openRoomModal(obj));
+      actions.appendChild(editBtn);
+
+      body.append(title, desc, actions);
+      card.append(thumbWrap, body);
+      gridEl.appendChild(card);
     });
   }
 
-  /* ---------- Modal (Add / Edit) ---------- */
-  function openModal(item = null) {
-    if (item) {
-      els.modalTitle.textContent = "링크 수정하기";
-      els.editId.value = item.id;
-      els.fieldTitle.value = item.title || "";
-      els.fieldUrl.value = item.url || "";
-      els.fieldCategory.value = item.category || "Record";
-      els.fieldIcon.value = item.icon || "🔖";
-      els.fieldDesc.value = item.description || "";
-      els.deleteLinkBtn.hidden = false;
-    } else {
-      els.modalTitle.textContent = "새 링크 끼워두기";
-      els.linkForm.reset();
-      els.editId.value = "";
-      els.fieldIcon.value = "🔖";
-      els.deleteLinkBtn.hidden = true;
-    }
-    els.linkModal.hidden = false;
-    setTimeout(() => els.fieldTitle.focus(), 30);
+  function renderExtraLinks() {
+    const list = getExtraLinks();
+    const grid = $("#linksGrid");
+    const empty = $("#emptyState");
+    grid.innerHTML = "";
+    $("#extraCount").textContent = `${list.length}개의 기록`;
+    empty.hidden = list.length > 0;
+
+    list.forEach((item) => {
+      const a = document.createElement("a");
+      a.className = "link-card";
+      a.href = item.url || "#";
+      if (isLinked(item.url)) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+
+      const head = document.createElement("div");
+      head.className = "link-card-head";
+      head.innerHTML = `<span class="link-icon"></span><span class="link-cat"></span>`;
+      head.querySelector(".link-icon").textContent = item.icon || "🔖";
+      head.querySelector(".link-cat").textContent = item.category || "Record";
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "link-title-row";
+      const h3 = document.createElement("h3");
+      h3.className = "link-title";
+      h3.textContent = item.title;
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "link-edit-btn";
+      editBtn.textContent = "✎";
+      editBtn.title = "수정";
+      editBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openExtraModal(item);
+      });
+      titleRow.append(h3, editBtn);
+
+      const desc = document.createElement("p");
+      desc.className = "link-desc";
+      desc.textContent = item.description || "";
+
+      const foot = document.createElement("div");
+      foot.className = "link-foot";
+      foot.innerHTML = `<span></span><span></span>`;
+      foot.children[0].textContent = hostOf(item.url);
+      foot.children[1].textContent = item.updated || "";
+
+      a.append(head, titleRow, desc, foot);
+      grid.appendChild(a);
+    });
+  }
+
+  function openRoomModal(obj) {
+    $("#editMode").value = "room";
+    $("#editId").value = obj.id;
+    $("#modalTitle").textContent = `${obj.shortLabel} 링크 연결`;
+    $("#fieldTitle").value = obj.title;
+    $("#fieldUrl").value = obj.url || "";
+    $("#fieldUrl").required = false;
+    $("#fieldDesc").value = obj.description || "";
+    $("#extraMetaRow").hidden = true;
+    $("#deleteLinkBtn").hidden = true;
+    $("#modalHint").innerHTML = "외부 주소(<code>https://...</code>)나 같은 사이트 안의 페이지(예: <code>karaoke.html</code>)를 넣을 수 있어요.";
+    $("#linkModal").hidden = false;
+    $("#fieldUrl").focus();
+  }
+
+  function openExtraModal(item = null) {
+    $("#editMode").value = "extra";
+    $("#editId").value = item ? item.id : "";
+    $("#modalTitle").textContent = item ? "링크 수정하기" : "새 링크 끼워두기";
+    $("#fieldTitle").value = item ? item.title : "";
+    $("#fieldUrl").value = item ? item.url : "";
+    $("#fieldUrl").required = true;
+    $("#fieldCategory").value = item ? (item.category || "Record") : "Record";
+    $("#fieldIcon").value = item ? (item.icon || "🔖") : "🔖";
+    $("#fieldDesc").value = item ? (item.description || "") : "";
+    $("#extraMetaRow").hidden = false;
+    $("#deleteLinkBtn").hidden = !item;
+    $("#modalHint").innerHTML = "브라우저에 먼저 저장되며, 영구 반영은 <strong>links.js 코드 복사</strong>로 업데이트하세요.";
+    $("#linkModal").hidden = false;
+    $("#fieldTitle").focus();
   }
 
   function closeModal() {
-    els.linkModal.hidden = true;
+    $("#linkModal").hidden = true;
   }
 
   function initModal() {
-    els.openAddModal.addEventListener("click", () => openModal(null));
-    els.closeModal.addEventListener("click", closeModal);
-    els.cancelModal.addEventListener("click", closeModal);
-
-    els.linkModal.addEventListener("click", (e) => {
-      if (e.target === els.linkModal) closeModal();
+    $("#openAddModal").addEventListener("click", () => openExtraModal(null));
+    $("#closeModal").addEventListener("click", closeModal);
+    $("#cancelModal").addEventListener("click", closeModal);
+    $("#linkModal").addEventListener("click", (e) => {
+      if (e.target.id === "linkModal") closeModal();
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !els.linkModal.hidden) closeModal();
-    });
-
-    els.linkForm.addEventListener("submit", (e) => {
+    $("#linkForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const id = els.editId.value;
-      const entry = {
-        id: id || `link_${Date.now()}`,
-        title: els.fieldTitle.value.trim(),
-        url: els.fieldUrl.value.trim(),
-        category: els.fieldCategory.value,
-        icon: els.fieldIcon.value.trim() || "🔖",
-        description: els.fieldDesc.value.trim(),
-        updated: currentMonthStamp()
+      const mode = $("#editMode").value;
+      const id = $("#editId").value;
+      const title = $("#fieldTitle").value.trim();
+      const url = $("#fieldUrl").value.trim();
+      const description = $("#fieldDesc").value.trim();
+
+      if (mode === "room") {
+        saveRoomOverride(id, { title, url, description });
+        renderRoom();
+        closeModal();
+        showToast("방 오브젝트 링크를 저장했어요!");
+        return;
+      }
+
+      const list = getExtraLinks();
+      const now = new Date();
+      const updated = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const record = {
+        id: id || `link-${Date.now()}`,
+        title,
+        url,
+        category: $("#fieldCategory").value,
+        icon: $("#fieldIcon").value.trim() || "🔖",
+        description,
+        updated
       };
 
-      if (id) {
-        const idx = state.links.findIndex((l) => l.id === id);
-        if (idx !== -1) state.links[idx] = entry;
-        showToast("링크를 수정했어요.");
-      } else {
-        state.links.unshift(entry);
-        showToast("새 링크를 끼워두었어요.");
-      }
-
-      saveLinks();
-      renderTabs();
-      renderLinks();
+      const idx = list.findIndex((x) => x.id === id);
+      if (idx >= 0) list[idx] = record;
+      else list.unshift(record);
+      saveExtraLinks(list);
+      renderExtraLinks();
       closeModal();
+      showToast("책장에 링크를 저장했어요!");
     });
 
-    els.deleteLinkBtn.addEventListener("click", () => {
-      const id = els.editId.value;
+    $("#deleteLinkBtn").addEventListener("click", () => {
+      const id = $("#editId").value;
       if (!id) return;
-      state.links = state.links.filter((l) => l.id !== id);
-      saveLinks();
-      renderTabs();
-      renderLinks();
+      saveExtraLinks(getExtraLinks().filter((x) => x.id !== id));
+      renderExtraLinks();
       closeModal();
-      showToast("링크를 지웠어요.");
+      showToast("링크를 삭제했어요.");
     });
-  }
 
-  /* ---------- Export links.js ---------- */
-  function initExport() {
-    els.exportBtn.addEventListener("click", async () => {
-      const code = `window.DEFAULT_LINKS = ${JSON.stringify(state.links, null, 2)};\n`;
+    $("#exportConfigBtn").addEventListener("click", async () => {
+      const code =
+        `window.ROOM_OBJECTS = ${JSON.stringify(getRoomObjects(), null, 2)};\n\n` +
+        `window.DEFAULT_LINKS = ${JSON.stringify(getExtraLinks(), null, 2)};\n`;
       try {
         await navigator.clipboard.writeText(code);
-        showToast("links.js 코드를 클립보드에 복사했어요!");
-      } catch (_) {
-        window.prompt("아래 코드를 복사해서 links.js에 붙여넣으세요.", code);
+        showToast("links.js 코드를 복사했어요!");
+      } catch {
+        showToast("복사에 실패했어요. 다시 눌러 주세요.");
       }
     });
   }
 
-  /* ---------- Init ---------- */
-  formatToday();
+  function openTheater(obj) {
+    const backdrop = $("#theaterModal");
+    const frame = $("#theaterFrame");
+    const loader = $("#theaterLoader");
+    const titleEl = $("#theaterTitle");
+    const dotEl = $("#theaterDot");
+    const newTabEl = $("#theaterNewTab");
+
+    titleEl.textContent = obj.title;
+    dotEl.style.setProperty("--spot-color", obj.color || "#d8a24a");
+    newTabEl.href = obj.url;
+    loader.classList.remove("is-done");
+
+    backdrop.hidden = false;
+    document.body.classList.add("theater-open");
+    requestAnimationFrame(() => backdrop.classList.add("is-open"));
+
+    frame.onload = () => {
+      loader.classList.add("is-done");
+    };
+    frame.src = obj.url;
+    $("#theaterClose").focus();
+  }
+
+  function closeTheater() {
+    const backdrop = $("#theaterModal");
+    const frame = $("#theaterFrame");
+    if (backdrop.hidden) return;
+    backdrop.classList.remove("is-open");
+    document.body.classList.remove("theater-open");
+    setTimeout(() => {
+      backdrop.hidden = true;
+      frame.src = "about:blank";
+    }, 220);
+  }
+
+  function initTheater() {
+    $("#theaterClose").addEventListener("click", closeTheater);
+    $("#theaterModal").addEventListener("click", (e) => {
+      if (e.target.id === "theaterModal" || e.target.classList.contains("theater-controls")) {
+        closeTheater();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!$("#theaterModal").hidden) closeTheater();
+        else if (!$("#linkModal").hidden) closeModal();
+      }
+    });
+  }
+
+  renderDate();
   initTheme();
   initMemo();
+  renderRoom();
+  renderExtraLinks();
   initModal();
-  initExport();
-
-  els.searchInput.addEventListener("input", (e) => {
-    state.query = e.target.value;
-    renderLinks();
-  });
-
-  renderTabs();
-  renderLinks();
+  initTheater();
 })();

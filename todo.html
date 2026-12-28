@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M's Record — 할일 스티커 보드</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    if (window.self !== window.top) document.documentElement.classList.add("in-frame");
+    try {
+      const t = localStorage.getItem("msrecord:theme");
+      if (t) document.documentElement.setAttribute("data-theme", t);
+    } catch {}
+  </script>
+  <style>
+    :root {
+      --bg: #f3ebde;
+      --board: #faf5ec;
+      --ink: #2b241d;
+      --muted: #6e6154;
+      --line: rgba(92, 74, 54, 0.14);
+      --accent: #b87c28;
+      --accent-ink: #fffdf8;
+      --dot: rgba(120, 96, 70, 0.11);
+      --shadow: 0 12px 26px rgba(64, 46, 28, 0.10);
+      --note-shadow: 0 10px 22px rgba(64, 46, 28, 0.12);
+    }
+    html[data-theme="night"] {
+      --bg: #181411;
+      --board: #221c18;
+      --ink: #f3ece1;
+      --muted: #b3a494;
+      --line: rgba(243, 236, 225, 0.14);
+      --accent: #e0a44d;
+      --accent-ink: #1c1611;
+      --dot: rgba(255, 240, 220, 0.06);
+      --shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+      --note-shadow: 0 12px 26px rgba(0, 0, 0, 0.36);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+      color: var(--ink);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .room-back-bar {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .room-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--board);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .room-back-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    html.in-frame .room-back-bar { display: none; }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    html.in-frame .wrap { padding-top: 20px; }
+
+    .board-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .board-title {
+      margin: 0;
+      font-family: "Cormorant Garamond", "Pretendard", serif;
+      font-size: clamp(28px, 3.6vw, 38px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .board-sub {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .head-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--board);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .stat-pill b { color: var(--ink); }
+
+    /* Composer */
+    .composer {
+      background: var(--board);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .composer-main {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+    .composer textarea {
+      width: 100%;
+      min-height: 52px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 14px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14.5px;
+      outline: none;
+    }
+    .composer textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+    .btn-add {
+      height: 52px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 13px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-add:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+    .composer-opts {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .due-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .due-input {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 6px 10px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+    }
+    .due-clear {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .palette {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .palette-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active {
+      border-color: var(--ink);
+      transform: scale(1.12);
+    }
+
+    /* Filters */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filters {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--board);
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .filter-btn.on {
+      background: var(--ink);
+      color: var(--board);
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .sort-select {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--board);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+    }
+
+    /* Sticky notes grid */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 20px 18px;
+      padding-top: 8px;
+    }
+    .note {
+      position: relative;
+      padding: 22px 16px 14px;
+      border-radius: 6px 6px 14px 6px;
+      background: var(--note-bg, #fff3b0);
+      color: #2b241d;
+      box-shadow: var(--note-shadow);
+      transform: rotate(var(--tilt, 0deg));
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      min-height: 162px;
+    }
+    .note:hover {
+      transform: rotate(0deg) translateY(-4px);
+      box-shadow: 0 18px 34px rgba(48, 34, 18, 0.18);
+      z-index: 2;
+    }
+    .note::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 58px;
+      height: 18px;
+      border-radius: 2px;
+      background: rgba(255, 250, 236, 0.62);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .note.is-done {
+      opacity: 0.62;
+      filter: saturate(0.65);
+    }
+    .note.is-done .note-text {
+      text-decoration: line-through;
+      color: #5e5448;
+    }
+    .note-text {
+      flex: 1;
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: keep-all;
+      margin: 0 0 14px;
+      cursor: text;
+    }
+    .note-due {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(43, 36, 29, 0.08);
+      font-family: "IBM Plex Mono", "Pretendard", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .note-due.is-overdue {
+      background: #c0392b;
+      color: #fff;
+    }
+    .note-due.is-soon {
+      background: #d97706;
+      color: #fff;
+    }
+    .note-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-top: 1px dashed rgba(43, 36, 29, 0.16);
+      padding-top: 8px;
+    }
+    .note-check {
+      appearance: none;
+      border: 1.5px solid rgba(43, 36, 29, 0.35);
+      background: rgba(255, 255, 255, 0.55);
+      color: #2b241d;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .note.is-done .note-check {
+      background: #2b241d;
+      color: #fffdf8;
+      border-color: #2b241d;
+    }
+    .note-actions {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .note-icon-btn {
+      border: none;
+      background: transparent;
+      color: rgba(43, 36, 29, 0.58);
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .note-icon-btn:hover {
+      background: rgba(43, 36, 29, 0.1);
+      color: #2b241d;
+    }
+
+    .empty-board {
+      padding: 48px 20px;
+      text-align: center;
+      border: 1.5px dashed var(--line);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 14px;
+      background: color-mix(in srgb, var(--board) 60%, transparent);
+    }
+
+    /* Edit modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(24, 18, 13, 0.48);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .modal-bg[hidden] { display: none; }
+    .modal-box {
+      width: min(440px, 100%);
+      background: var(--board);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-box h2 { margin: 0; font-size: 18px; }
+    .modal-box textarea {
+      width: 100%;
+      min-height: 96px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+    }
+    .modal-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn-ghost, .btn-save {
+      padding: 8px 16px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+    }
+    .btn-save {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    @media (max-width: 640px) {
+      .composer-main { grid-template-columns: 1fr; }
+      .btn-add { height: 44px; }
+      .notes-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px 12px; }
+      .note { transform: none; min-height: 142px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="room-back-bar">
+    <a class="room-back-link" href="index.html">← M’s Room으로</a>
+    <span class="room-back-note">할일 스티커 보드 · 자체 페이지</span>
+  </div>
+
+  <main class="wrap">
+    <header class="board-head">
+      <div>
+        <h1 class="board-title">To-Do Notes</h1>
+        <p class="board-sub">해야 할 일을 스티커 메모처럼 가볍게 붙여 두세요. 기한은 비워 둬도 돼요.</p>
+      </div>
+      <div class="head-stats">
+        <span class="stat-pill">남은 할 일 <b id="statOpen">0</b></span>
+        <span class="stat-pill">기한 있음 <b id="statDue">0</b></span>
+        <span class="stat-pill">완료 <b id="statDone">0</b></span>
+      </div>
+    </header>
+
+    <form id="noteForm" class="composer">
+      <div class="composer-main">
+        <textarea id="noteInput" placeholder="예: 주말에 세붕이 엔진오일 교체 알아보기 (Ctrl/⌘ + Enter로 붙이기)" required></textarea>
+        <button class="btn-add" type="submit">스티커 붙이기</button>
+      </div>
+      <div class="composer-opts">
+        <label class="due-wrap">
+          <span>기한 (선택)</span>
+          <input id="noteDue" class="due-input" type="date" />
+          <button id="clearDue" class="due-clear" type="button" hidden>비우기</button>
+        </label>
+        <div class="palette" id="colorPalette" role="radiogroup" aria-label="스티커 색상">
+          <span class="palette-label">색상</span>
+        </div>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <div class="filters" id="filterTabs">
+        <button class="filter-btn on" type="button" data-filter="all">전체</button>
+        <button class="filter-btn" type="button" data-filter="open">할 일</button>
+        <button class="filter-btn" type="button" data-filter="due">기한 있음</button>
+        <button class="filter-btn" type="button" data-filter="done">완료</button>
+      </div>
+      <select id="sortSelect" class="sort-select" aria-label="정렬 방식">
+        <option value="due">기한 가까운 순</option>
+        <option value="newest">최신 작성 순</option>
+      </select>
+    </div>
+
+    <section id="notesGrid" class="notes-grid" aria-live="polite"></section>
+    <div id="emptyBoard" class="empty-board" hidden>
+      아직 붙여 둔 스티커가 없어요.<br />위 칸에 떠오르는 할 일을 적고 붙여 보세요!
+    </div>
+  </main>
+
+  <div id="editBg" class="modal-bg" hidden>
+    <form id="editForm" class="modal-box">
+      <h2>스티커 수정</h2>
+      <input type="hidden" id="editId" />
+      <textarea id="editText" required></textarea>
+      <div class="composer-opts">
+        <label class="due-wrap">
+          <span>기한</span>
+          <input id="editDue" class="due-input" type="date" />
+        </label>
+        <div class="palette" id="editPalette"></div>
+      </div>
+      <div class="modal-row">
+        <button id="editCancel" class="btn-ghost" type="button">취소</button>
+        <button class="btn-save" type="submit">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      const KEY = "msrecord:todo-notes-v1";
+      const COLORS = [
+        { id: "butter", bg: "#fff2b2" },
+        { id: "peach",  bg: "#ffd8c4" },
+        { id: "mint",   bg: "#d4f0dc" },
+        { id: "sky",    bg: "#d3e8fb" },
+        { id: "lilac",  bg: "#e6dcfb" },
+        { id: "cream",  bg: "#f7efe1" }
+      ];
+      const TILTS = [-1.8, 1.3, -0.9, 1.6, -1.2, 0.8];
+
+      let notes = loadNotes();
+      let selectedColor = COLORS[0].bg;
+      let editColor = COLORS[0].bg;
+      let filter = "all";
+      let sortBy = "due";
+
+      const $ = (s) => document.querySelector(s);
+
+      function loadNotes() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch {}
+        return [];
+      }
+
+      function saveNotes() {
+        try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch {}
+      }
+
+      function colorBg(c) {
+        return c || COLORS[0].bg;
+      }
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function ddayInfo(due) {
+        if (!due) return null;
+        const t0 = new Date(todayStr() + "T00:00:00");
+        const t1 = new Date(due + "T00:00:00");
+        const diff = Math.round((t1 - t0) / 86400000);
+        const label = due.slice(5).replace("-", ".");
+        if (diff < 0) return { text: `${label} · D+${Math.abs(diff)} 지남`, cls: "is-overdue" };
+        if (diff === 0) return { text: `${label} · 오늘 마감`, cls: "is-soon" };
+        if (diff <= 3) return { text: `${label} · D-${diff}`, cls: "is-soon" };
+        return { text: `${label} · D-${diff}`, cls: "" };
+      }
+
+      function buildPalette(container, active, onPick) {
+        container.querySelectorAll(".swatch").forEach((el) => el.remove());
+        COLORS.forEach((c) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "swatch" + (c.bg === active ? " active" : "");
+          b.style.background = c.bg;
+          b.title = c.id;
+          b.addEventListener("click", () => {
+            onPick(c.bg);
+            container.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s === b));
+          });
+          container.appendChild(b);
+        });
+      }
+
+      function sortedAndFiltered() {
+        let list = notes.slice();
+        if (filter === "open") list = list.filter((n) => !n.done);
+        else if (filter === "due") list = list.filter((n) => !!n.due && !n.done);
+        else if (filter === "done") list = list.filter((n) => !!n.done);
+
+        list.sort((a, b) => {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          if (sortBy === "due") {
+            if (a.due && b.due) return a.due.localeCompare(b.due);
+            if (a.due) return -1;
+            if (b.due) return 1;
+          }
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+        return list;
+      }
+
+      function render() {
+        const openCount = notes.filter((n) => !n.done).length;
+        const dueCount = notes.filter((n) => !n.done && n.due).length;
+        const doneCount = notes.filter((n) => n.done).length;
+        $("#statOpen").textContent = openCount;
+        $("#statDue").textContent = dueCount;
+        $("#statDone").textContent = doneCount;
+
+        const grid = $("#notesGrid");
+        const empty = $("#emptyBoard");
+        const list = sortedAndFiltered();
+        grid.innerHTML = "";
+        empty.hidden = list.length > 0;
+
+        list.forEach((n, idx) => {
+          const card = document.createElement("article");
+          card.className = "note" + (n.done ? " is-done" : "");
+          card.style.setProperty("--note-bg", colorBg(n.color));
+          const tiltIdx = (typeof n.tilt === "number" ? n.tilt : idx) % TILTS.length;
+          card.style.setProperty("--tilt", `${TILTS[tiltIdx]}deg`);
+
+          const txt = document.createElement("p");
+          txt.className = "note-text";
+          txt.textContent = n.text;
+          txt.title = "클릭해서 수정";
+          txt.addEventListener("click", () => openEdit(n));
+
+          card.appendChild(txt);
+
+          const dd = ddayInfo(n.due);
+          if (dd) {
+            const badge = document.createElement("span");
+            badge.className = "note-due " + (n.done ? "" : dd.cls);
+            badge.textContent = dd.text;
+            card.appendChild(badge);
+          }
+
+          const foot = document.createElement("div");
+          foot.className = "note-foot";
+
+          const chk = document.createElement("button");
+          chk.type = "button";
+          chk.className = "note-check";
+          chk.textContent = n.done ? "✓ 완료" : "완료 표시";
+          chk.addEventListener("click", () => {
+            n.done = !n.done;
+            saveNotes();
+            render();
+          });
+
+          const acts = document.createElement("div");
+          acts.className = "note-actions";
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "note-icon-btn";
+          editBtn.textContent = "✎";
+          editBtn.title = "수정";
+          editBtn.addEventListener("click", () => openEdit(n));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "note-icon-btn";
+          delBtn.textContent = "×";
+          delBtn.title = "삭제";
+          delBtn.addEventListener("click", () => {
+            notes = notes.filter((x) => x.id !== n.id);
+            saveNotes();
+            render();
+          });
+
+          acts.append(editBtn, delBtn);
+          foot.append(chk, acts);
+          card.appendChild(foot);
+          grid.appendChild(card);
+        });
+      }
+
+      function openEdit(n) {
+        $("#editId").value = n.id;
+        $("#editText").value = n.text;
+        $("#editDue").value = n.due || "";
+        editColor = colorBg(n.color);
+        buildPalette($("#editPalette"), editColor, (c) => { editColor = c; });
+        $("#editBg").hidden = false;
+        $("#editText").focus();
+      }
+
+      function closeEdit() {
+        $("#editBg").hidden = true;
+      }
+
+      buildPalette($("#colorPalette"), selectedColor, (c) => { selectedColor = c; });
+
+      $("#noteDue").addEventListener("change", () => {
+        $("#clearDue").hidden = !$("#noteDue").value;
+      });
+      $("#clearDue").addEventListener("click", () => {
+        $("#noteDue").value = "";
+        $("#clearDue").hidden = true;
+      });
+
+      $("#noteInput").addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          $("#noteForm").requestSubmit();
+        }
+      });
+
+      $("#noteForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = $("#noteInput").value.trim();
+        if (!text) return;
+        notes.unshift({
+          id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          text,
+          due: $("#noteDue").value || "",
+          color: selectedColor,
+          done: false,
+          tilt: Math.floor(Math.random() * TILTS.length),
+          createdAt: Date.now()
+        });
+        saveNotes();
+        $("#noteInput").value = "";
+        $("#noteDue").value = "";
+        $("#clearDue").hidden = true;
+        render();
+      });
+
+      document.querySelectorAll("#filterTabs .filter-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          filter = b.dataset.filter;
+          document.querySelectorAll("#filterTabs .filter-btn").forEach((x) => x.classList.toggle("on", x === b));
+          render();
+        });
+      });
+
+      $("#sortSelect").addEventListener("change", (e) => {
+        sortBy = e.target.value;
+        render();
+      });
+
+      $("#editCancel").addEventListener("click", closeEdit);
+      $("#editBg").addEventListener("click", (e) => {
+        if (e.target.id === "editBg") closeEdit();
+      });
+      $("#editForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = $("#editId").value;
+        const item = notes.find((x) => x.id === id);
+        if (item) {
+          item.text = $("#editText").value.trim() || item.text;
+          item.due = $("#editDue").value || "";
+          item.color = editColor;
+          saveNotes();
+          render();
+        }
+        closeEdit();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
