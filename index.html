@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>M's Record — My Room</title>
   <meta name="description" content="편안한 방 안의 오브젝트를 눌러 자주 머무는 곳으로 이동하는 M's Record." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,19 +24,17 @@
         <span class="ribbon" aria-hidden="true"></span>
         <h1 class="site-title-compact">M’s Record</h1>
         <span class="date-inline">
-          <span id="todayDate">2026. 12. 28</span>
+          <span id="todayDate">2026. 12. 29</span>
           <span class="sep">·</span>
-          <span id="todayDay">MON</span>
+          <span id="todayDay">TUE</span>
         </span>
       </div>
 
       <div class="top-actions">
-        <span id="roomStatusPill" class="room-status-pill">연결됨 5 / 5</span>
         <button id="themeToggle" class="icon-pill" type="button" title="분위기 전환 (낮 / 밤)">
-          <span class="pill-dot"></span>
+          <span class="pill-dot" aria-hidden="true"></span>
           <span id="themeLabel">Paper</span>
         </button>
-        <button id="openAddModal" class="btn-soft" type="button">+ 링크 추가</button>
       </div>
     </div>
 
@@ -58,27 +57,9 @@
       <section class="objects-section" aria-label="방에 놓인 공간 5곳">
         <div class="section-meta">
           <h2 class="section-heading">Room Objects</h2>
-          <button id="exportConfigBtn" class="text-btn" type="button" title="현재 방 설정과 링크를 links.js 코드로 복사">
-            links.js 코드 복사
-          </button>
         </div>
 
         <div id="objectsGrid" class="objects-grid"></div>
-      </section>
-
-      <div class="divider-line" aria-hidden="true"></div>
-
-      <!-- Optional Extra Links -->
-      <section class="links-section" aria-label="더 모아둔 기록들">
-        <div class="section-meta">
-          <h2 class="section-heading">Shelf &amp; Bookmarks</h2>
-          <span id="extraCount" class="meta-count">0개의 기록</span>
-        </div>
-
-        <div id="linksGrid" class="links-grid"></div>
-        <div id="emptyState" class="empty-state" hidden>
-          오른쪽 위 <strong>+ 링크 추가</strong> 버튼으로 자주 가는 사이트를 책장에 꽂아 보세요.
-        </div>
       </section>
 
       <footer class="diary-footer">
@@ -87,70 +68,10 @@
           <span class="footer-note">a cozy corner of the web</span>
         </div>
         <div class="footer-right">
-          <span>Edit <code>links.js</code> to save permanently</span>
+          <span>Click any spot in the room to step inside</span>
         </div>
       </footer>
     </main>
-  </div>
-
-  <!-- Room Object / Extra Link Modal -->
-  <div id="linkModal" class="modal-backdrop" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <span class="tape tape-modal" aria-hidden="true"></span>
-      <div class="modal-head">
-        <h2 id="modalTitle">링크 연결하기</h2>
-        <button id="closeModal" class="close-btn" type="button" aria-label="닫기">×</button>
-      </div>
-
-      <form id="linkForm" class="link-form">
-        <input type="hidden" id="editMode" value="extra" />
-        <input type="hidden" id="editId" />
-
-        <label>
-          <span>이름</span>
-          <input id="fieldTitle" type="text" required placeholder="예: 남자 노래방 신곡" />
-        </label>
-
-        <label>
-          <span>연결 주소 (URL 또는 내부 페이지)</span>
-          <input id="fieldUrl" type="text" placeholder="https://... 또는 karaoke.html" />
-        </label>
-
-        <div class="form-row" id="extraMetaRow">
-          <label>
-            <span>카테고리</span>
-            <select id="fieldCategory">
-              <option value="Record">Record</option>
-              <option value="Archive">Archive</option>
-              <option value="Tools">Tools</option>
-              <option value="Inspiration">Inspiration</option>
-            </select>
-          </label>
-          <label>
-            <span>아이콘</span>
-            <input id="fieldIcon" type="text" maxlength="4" value="🔖" />
-          </label>
-        </div>
-
-        <label>
-          <span>설명</span>
-          <textarea id="fieldDesc" rows="2" placeholder="짧은 메모를 남겨두세요."></textarea>
-        </label>
-
-        <p class="form-hint" id="modalHint">
-          수정 내용은 먼저 이 브라우저(localStorage)에 저장됩니다.<br />
-          깃허브에도 반영하려면 <strong>links.js 코드 복사</strong>를 눌러 <code>links.js</code>에 붙여 넣으세요.
-        </p>
-
-        <div class="modal-actions">
-          <button id="deleteLinkBtn" class="btn-danger" type="button" hidden>삭제</button>
-          <div class="actions-right">
-            <button id="cancelModal" class="btn-ghost" type="button">취소</button>
-            <button class="btn-primary" type="submit">저장하기</button>
-          </div>
-        </div>
-      </form>
-    </div>
   </div>
 
   <!-- Cinema / Theater-mode Frame Viewer -->
@@ -178,8 +99,6 @@
       ></iframe>
     </div>
   </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="links.js"></script>
   <script src="app.js"></script>

@@ -1,17 +1,16 @@
 /**
- * M's Record — 방 오브젝트 & 기본 링크 설정
+ * M's Record — 방 오브젝트 설정
  *
- * 1) ROOM_OBJECTS: 방 화면의 오브젝트를 누르면 영화관 모드 프레임으로 열리는 5개 핵심 공간입니다.
- *    - 냉장고(CookMaster) & 러닝 벤치(PaceMaster)는 실서비스 주소가 연결돼 있습니다.
- *    - 할일목록(todo.html), 남자 노래방 신곡(karaoke.html), 우리 동네 코스(courses.html)는
- *      같은 사이트 안의 자체 페이지입니다.
- * 2) DEFAULT_LINKS: 방 아래 '더 모아둔 기록들'에 표시되는 추가 링크입니다.
+ * 방 화면의 포인트를 누르면 영화관 모드 프레임으로 열리는 5개 핵심 공간입니다.
+ * - Kitchen (CookMaster) & Running (PaceMaster)는 실서비스 주소가 연결돼 있습니다.
+ * - To-Do (todo.html), Vocal (karaoke.html), Local (courses.html)는
+ *   같은 사이트 안의 자체 페이지입니다. (추후 외부 페이지로 교체 예정)
  */
 window.ROOM_OBJECTS = [
   {
     id: "fridge",
-    title: "CookMaster 냉장고",
-    shortLabel: "냉장고",
+    title: "CookMaster 냉장고를 부탁해",
+    shortLabel: "Kitchen",
     category: "Kitchen",
     url: "https://cookmaster-six.vercel.app",
     image: "assets/obj-fridge.jpg",
@@ -22,20 +21,20 @@ window.ROOM_OBJECTS = [
   },
   {
     id: "todo",
-    title: "할일 스티커 보드",
-    shortLabel: "할일목록",
+    title: "할 일 스티커 보드",
+    shortLabel: "To-Do",
     category: "To-Do",
     url: "todo.html",
     image: "assets/obj-todo.jpg",
     description: "해야 할 일을 스티커 메모처럼 자유롭게 붙이고, 필요할 때만 기한을 넣는 벽면 달력 코너.",
-    hint: "달력을 누르면 할일 스티커 보드가 화면 안에 열려요.",
+    hint: "달력을 누르면 할 일 스티커 보드가 화면 안에 열려요.",
     color: "#c98b32",
     hotspot: { left: 29.8, top: 33, width: 11.4, height: 17.2, pinX: 50, pinY: 14 }
   },
   {
     id: "running",
-    title: "PaceMaster 러닝",
-    shortLabel: "러닝 대시보드",
+    title: "PaceMaster 러닝일지",
+    shortLabel: "Running",
     category: "Running",
     url: "https://remarkable-phoenix-fa1ec2.netlify.app",
     image: "assets/obj-running.jpg",
@@ -46,38 +45,26 @@ window.ROOM_OBJECTS = [
   },
   {
     id: "karaoke",
-    title: "남자 노래방 신곡",
-    shortLabel: "노래 부스",
-    category: "Music",
+    title: "남자 보컬 추천곡",
+    shortLabel: "Vocal",
+    category: "Vocal",
     url: "karaoke.html",
     image: "assets/obj-karaoke.jpg",
-    description: "103곡(102장) TJ·금영 번호 복사, 추천 코스, 가사 영상까지 담은 자체 노래방 수첩.",
+    description: "실제 113곡 TJ·금영 번호 복사, 초성 검색, 키 조절·개인 메모, 랜덤 선곡을 담은 보컬 수첩.",
     hint: "노래 부스를 누르면 노래방 페이지가 화면 안에 열려요.",
     color: "#5e6da8",
     hotspot: { left: 60, top: 35, width: 21, height: 41, pinX: 48, pinY: 22 }
   },
   {
     id: "courses",
-    title: "우리 동네 코스",
-    shortLabel: "동네 지도",
+    title: "동네 맛집·러닝·산책 코스",
+    shortLabel: "Local",
     category: "Local",
     url: "courses.html",
     image: "assets/obj-map.jpg",
-    description: "일원1동 출발 산책·맛집·카페, 유명 러닝코스와 스케치런을 꽂아 둔 자체 동네 지도.",
+    description: "일원1동 출발 네이버 지도 기반 맛집·카페·산책·러닝 코스, 실시간 날씨 추천과 미니맵까지.",
     hint: "동네 지도를 누르면 코스 페이지가 화면 안에 열려요.",
     color: "#b8873c",
     hotspot: { left: 82, top: 31, width: 12.5, height: 51, pinX: 50, pinY: 18 }
-  }
-];
-
-window.DEFAULT_LINKS = [
-  {
-    id: "github",
-    title: "GitHub",
-    url: "https://github.com/MoonWoong",
-    category: "Archive",
-    icon: "🗂️",
-    description: "지금까지 만든 코드와 작은 실험들을 보관하는 서랍.",
-    updated: "2026.12"
   }
 ];
