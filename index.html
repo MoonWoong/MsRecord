@@ -114,9 +114,13 @@
       <div class="dev-modal-head">
         <div>
           <h2 id="devMemoTitle">개발자 메모</h2>
-          <p class="dev-modal-sub">만들고 싶은 기능이나 수정 프롬프트를 편하게 적어두세요. (브라우저 자동 저장)</p>
+          <p class="dev-modal-sub">만들고 싶은 기능이나 수정 프롬프트를 편하게 적어두세요. (Firestore DB 실시간 저장)</p>
         </div>
         <button id="devMemoClose" class="dev-close-btn" type="button" aria-label="닫기 (ESC)">×</button>
+      </div>
+
+      <div id="devSetupNotice" class="dev-setup-notice" hidden>
+        <strong>Firebase 연결 대기 중:</strong> <code>firebase-config.js</code>에 프로젝트 설정 값을 입력하고 <code>firestore.rules</code>를 게시하면 모든 기기에서 실시간 DB 동기화가 시작됩니다.
       </div>
 
       <form id="devMemoForm" class="dev-form">
@@ -169,7 +173,7 @@
       <div id="devNoteList" class="dev-note-list"></div>
 
       <div class="dev-modal-foot">
-        <span id="devMemoStatus" class="dev-status">로컬 저장소 자동 저장</span>
+        <span id="devMemoStatus" class="dev-status">DB 연결 확인 중…</span>
         <div class="dev-backup-btns">
           <button id="devExportBtn" class="dev-btn small" type="button">백업 내보내기</button>
           <button id="devImportBtn" class="dev-btn small" type="button">불러오기</button>
@@ -180,6 +184,8 @@
   </div>
 
   <script src="links.js"></script>
+  <script src="firebase-config.js"></script>
+  <script type="module" src="firebase-notes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

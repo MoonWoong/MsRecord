@@ -1,6 +1,5 @@
 (() => {
   const THEME_STORAGE_KEY = "msrecord:theme";
-  const DEV_NOTES_STORAGE_KEY = "msrecord:dev-notes-v1";
   const $ = (sel) => document.querySelector(sel);
   let lastFocusedBeforeTheater = null;
   let lastFocusedBeforeDevMemo = null;
@@ -193,11 +192,15 @@
     });
   }
 
-  /* ---------- Developer Memo & Prompt Scratchpad ---------- */
+  /* ---------- Developer Memo & Prompt Scratchpad (Cloud Firestore) ---------- */
   const KIND_LABELS = { prompt: "프롬프트", idea: "아이디어", fix: "수정" };
   let devNotes = [];
   let devKind = "prompt";
   let devFilter = "active";
+  let dbConnected = false;
+  let dbUnsubscribe = null;
+  let dbStatusText = "DB 연결 확인 중…";
+  let dbStatusState = "";
 
   function esc(str) {
     return String(str ?? "")
@@ -208,33 +211,70 @@
       .replace(/'/g, "&#39;");
   }
 
-  function loadDevNotes() {
-    try {
-      const raw = localStorage.getItem(DEV_NOTES_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveDevNotes() {
-    try {
-      localStorage.setItem(DEV_NOTES_STORAGE_KEY, JSON.stringify(devNotes));
-    } catch {
-      // ignore storage errors
-    }
-    updateDevMemoBadge();
-  }
-
-  function setDevStatus(msg) {
+  function applyDevStatus(msg, state = dbStatusState) {
     const el = $("#devMemoStatus");
     if (!el) return;
     el.textContent = msg;
+    el.className = "dev-status" + (state ? ` is-${state}` : "");
+  }
+
+  function setDevStatus(msg, state = dbStatusState) {
+    applyDevStatus(msg, state);
     clearTimeout(setDevStatus._t);
     setDevStatus._t = setTimeout(() => {
-      el.textContent = "로컬 저장소 자동 저장";
-    }, 2000);
+      applyDevStatus(dbStatusText, dbStatusState);
+    }, 2200);
+  }
+
+  async function connectDevNotesDB() {
+    const notice = $("#devSetupNotice");
+    if (!window.DevNotesDB) return;
+    if (!window.DevNotesDB.isConfigured()) {
+      dbConnected = false;
+      dbStatusText = "Firebase 설정 필요 (firebase-config.js)";
+      dbStatusState = "warn";
+      notice.hidden = false;
+      applyDevStatus(dbStatusText, dbStatusState);
+      renderDevNotes();
+      return;
+    }
+
+    notice.hidden = true;
+    dbStatusText = "Firestore DB 연결 중…";
+    dbStatusState = "warn";
+    applyDevStatus(dbStatusText, dbStatusState);
+
+    try {
+      if (dbUnsubscribe) {
+        dbUnsubscribe();
+        dbUnsubscribe = null;
+      }
+      dbUnsubscribe = await window.DevNotesDB.subscribe(
+        (notes) => {
+          dbConnected = true;
+          devNotes = notes;
+          dbStatusText = "Firestore DB 실시간 저장됨";
+          dbStatusState = "online";
+          applyDevStatus(dbStatusText, dbStatusState);
+          updateDevMemoBadge();
+          if (!$("#devMemoModal").hidden) renderDevNotes();
+        },
+        (err) => {
+          console.error("Firestore subscribe error:", err);
+          dbConnected = false;
+          dbStatusText = "DB 읽기 오류 (규칙/네트워크 확인)";
+          dbStatusState = "error";
+          applyDevStatus(dbStatusText, dbStatusState);
+        }
+      );
+    } catch (err) {
+      console.error("Firestore connect error:", err);
+      dbConnected = false;
+      dbStatusText = "DB 연결 실패 (설정 확인 필요)";
+      dbStatusState = "error";
+      notice.hidden = false;
+      applyDevStatus(dbStatusText, dbStatusState);
+    }
   }
 
   function formatStamp(iso) {
@@ -352,8 +392,13 @@
   }
 
   function initDevMemo() {
-    devNotes = loadDevNotes();
     updateDevMemoBadge();
+
+    if (window.DevNotesDB) {
+      connectDevNotesDB();
+    } else {
+      window.addEventListener("devnotes-db-ready", connectDevNotesDB, { once: true });
+    }
 
     $("#devMemoBtn").addEventListener("click", openDevMemo);
     $("#devMemoClose").addEventListener("click", closeDevMemo);
@@ -384,42 +429,41 @@
       }
     });
 
-    $("#devMemoForm").addEventListener("submit", (e) => {
+    $("#devMemoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const body = $("#devNoteBody").value.trim();
-      if (!body) return;
-      const rawTitle = $("#devNoteTitle").value.trim();
-      const title = rawTitle || body.split("\n")[0].slice(0, 48);
-      const project = $("#devNoteProject").value;
-      const editId = $("#devNoteId").value;
-      const now = new Date().toISOString();
-
-      if (editId) {
-        const idx = devNotes.findIndex((n) => n.id === editId);
-        if (idx !== -1) {
-          devNotes[idx] = { ...devNotes[idx], title, body, kind: devKind, project, updatedAt: now };
-        }
-        setDevStatus("메모를 수정했어요.");
-      } else {
-        devNotes.unshift({
-          id: `note_${Date.now()}`,
-          title,
-          body,
-          kind: devKind,
-          project,
-          done: false,
-          createdAt: now,
-          updatedAt: now
-        });
-        setDevStatus("새 메모를 저장했어요.");
+      if (!dbConnected || !window.DevNotesDB?.isConfigured()) {
+        setDevStatus("먼저 firebase-config.js에 DB 설정을 입력해 주세요.", "warn");
+        $("#devSetupNotice").hidden = false;
+        return;
       }
 
-      saveDevNotes();
-      resetDevForm();
-      renderDevNotes();
+      const body = $("#devNoteBody").value.trim().slice(0, 10000);
+      if (!body) return;
+      const rawTitle = $("#devNoteTitle").value.trim();
+      const title = (rawTitle || body.split("\n")[0]).slice(0, 120);
+      const project = $("#devNoteProject").value;
+      const editId = $("#devNoteId").value;
+      const submitBtn = $("#devNoteSubmit");
+      submitBtn.disabled = true;
+
+      try {
+        if (editId) {
+          await window.DevNotesDB.update(editId, { title, body, kind: devKind, project });
+          setDevStatus("DB에 수정 사항을 저장했어요.", "online");
+        } else {
+          await window.DevNotesDB.add({ title, body, kind: devKind, project });
+          setDevStatus("DB에 새 메모를 저장했어요.", "online");
+        }
+        resetDevForm();
+      } catch (err) {
+        console.error("Firestore save error:", err);
+        setDevStatus("DB 저장 실패 — 보안 규칙/네트워크를 확인해 주세요.", "error");
+      } finally {
+        submitBtn.disabled = false;
+      }
     });
 
-    $("#devNoteList").addEventListener("click", (e) => {
+    $("#devNoteList").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-dev-action]");
       if (!btn) return;
       const id = btn.dataset.id;
@@ -430,11 +474,13 @@
       if (action === "copy") {
         copyDevNote(note.body);
       } else if (action === "toggle") {
-        note.done = !note.done;
-        note.updatedAt = new Date().toISOString();
-        saveDevNotes();
-        renderDevNotes();
-        setDevStatus(note.done ? "완료됨으로 옮겼어요." : "진행 중으로 되돌렸어요.");
+        try {
+          await window.DevNotesDB.update(id, { done: !note.done });
+          setDevStatus(!note.done ? "완료됨으로 옮겼어요." : "진행 중으로 되돌렸어요.", "online");
+        } catch (err) {
+          console.error("Firestore toggle error:", err);
+          setDevStatus("상태 변경에 실패했어요.", "error");
+        }
       } else if (action === "edit") {
         $("#devNoteId").value = note.id;
         $("#devNoteTitle").value = note.title || "";
@@ -445,11 +491,14 @@
         $("#devNoteCancelEdit").hidden = false;
         $("#devNoteBody").focus();
       } else if (action === "delete") {
-        devNotes = devNotes.filter((n) => n.id !== id);
-        if ($("#devNoteId").value === id) resetDevForm();
-        saveDevNotes();
-        renderDevNotes();
-        setDevStatus("메모를 삭제했어요.");
+        try {
+          await window.DevNotesDB.remove(id);
+          if ($("#devNoteId").value === id) resetDevForm();
+          setDevStatus("DB에서 메모를 삭제했어요.", "online");
+        } catch (err) {
+          console.error("Firestore delete error:", err);
+          setDevStatus("삭제에 실패했어요.", "error");
+        }
       }
     });
 
@@ -471,17 +520,20 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
+          if (!dbConnected || !window.DevNotesDB?.isConfigured()) {
+            setDevStatus("먼저 DB 연결을 완료한 뒤 불러와 주세요.", "warn");
+            return;
+          }
           const parsed = JSON.parse(String(reader.result));
           const notes = Array.isArray(parsed) ? parsed : parsed.notes;
           if (!Array.isArray(notes)) throw new Error("invalid");
-          devNotes = notes;
-          saveDevNotes();
-          renderDevNotes();
-          setDevStatus("백업 메모를 불러왔어요!");
-        } catch {
-          setDevStatus("올바른 JSON 백업 파일이 아니에요.");
+          await window.DevNotesDB.importNotes(notes);
+          setDevStatus(`${notes.length}건의 메모를 DB로 가져왔어요!`, "online");
+        } catch (err) {
+          console.error("Import error:", err);
+          setDevStatus("JSON 불러오기 실패 — 파일 형식/DB 연결을 확인해 주세요.", "error");
         }
         e.target.value = "";
       };

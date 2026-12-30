@@ -823,6 +823,51 @@ html[data-theme="night"] .dev-badge.fix { color: #f09c82; }
 .dev-status {
   font-size: 11.5px;
   color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  opacity: 0.6;
+}
+
+.dev-status.is-online::before {
+  background: #2f855a;
+  opacity: 1;
+}
+
+.dev-status.is-warn::before {
+  background: #c98b32;
+  opacity: 1;
+}
+
+.dev-status.is-error::before {
+  background: #b94a3a;
+  opacity: 1;
+}
+
+.dev-setup-notice {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(184, 135, 60, 0.14);
+  border: 1px solid rgba(184, 135, 60, 0.35);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.dev-setup-notice code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--paper-soft);
 }
 
 /* Cinema / Theater-mode Frame Viewer */
