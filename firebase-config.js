@@ -1,19 +1,17 @@
 /**
  * M's Record — Firebase Firestore 연결 설정 (개발자 메모 DB 저장용)
  *
- * 사용 방법:
- * 1. Firebase 콘솔(https://console.firebase.google.com)에서 프로젝트 선택 (또는 새 프로젝트 생성)
- * 2. 프로젝트 설정 → 일반 → 내 앱(웹)에서 firebaseConfig 값을 아래에 붙여넣기
- * 3. Firestore Database 생성 후, 같은 폴더의 firestore.rules 내용을 규칙 탭에 붙여넣어 게시
- *    - 기본 데이터베이스((default))를 쓰면 databaseId는 빈 문자열("")로 두세요.
- *    - 별도 이름의 DB를 만들었다면 databaseId에 그 DB ID를 적으세요.
+ * - 프로젝트: elated-pattern-rmn89 (M's Record · VocalMaster 공용 DB)
+ * - 데이터베이스: ai-studio-77005e2c-8f9d-407a-868e-4f72a987475c (todo-db.js와 동일)
+ * - 컬렉션: devNotes/{noteId}
+ * - 보안 규칙: firestore.rules (devNotes · msrecord_todo · vocalmaster_* 통합 규칙)
  */
 window.MSRECORD_FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
-  databaseId: ""
+  apiKey: "AIzaSyA7SqoBI6XmzFpO_SvC2ItDHWIkedxn0Kg",
+  authDomain: "elated-pattern-rmn89.firebaseapp.com",
+  projectId: "elated-pattern-rmn89",
+  storageBucket: "elated-pattern-rmn89.firebasestorage.app",
+  messagingSenderId: "428095091634",
+  appId: "1:428095091634:web:4d12ec01e8098747236aab",
+  databaseId: "ai-studio-77005e2c-8f9d-407a-868e-4f72a987475c"
 };

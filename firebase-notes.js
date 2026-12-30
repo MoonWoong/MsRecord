@@ -4,7 +4,7 @@
  *
  * Exposes window.DevNotesDB = { isConfigured, init, subscribe, add, update, remove, replaceAll }
  */
-const FIREBASE_VERSION = "11.1.0";
+const FIREBASE_VERSION = "11.4.0";
 
 function getConfig() {
   const cfg = window.MSRECORD_FIREBASE_CONFIG;
