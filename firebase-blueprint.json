@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "DevNote": {
+      "title": "DevNote",
+      "description": "Developer memo & prompt scratchpad item saved from MsRecord top bar.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "kind": { "type": "string", "enum": ["prompt", "idea", "fix"] },
+        "project": {
+          "type": "string",
+          "enum": ["전체", "MsRecord", "Kitchen", "To-Do", "Running", "Vocal", "Local"]
+        },
+        "done": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "kind", "project", "done", "createdAt", "updatedAt"]
+    },
+    "TodoBoard": {
+      "title": "TodoBoard",
+      "description": "Sticky-note To-Do board document synced by todo.html.",
+      "type": "object",
+      "properties": {
+        "notes": { "type": "array", "description": "Up to 500 sticky notes." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notes", "updatedAt"]
+    },
+    "ConnectionTest": {
+      "title": "ConnectionTest",
+      "description": "Lightweight document used by startup connectivity check.",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "maxLength": 32 }
+      }
+    }
+  },
+  "firestore": {
+    "/devNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/DevNote" },
+      "description": "Developer memos and prompt drafts."
+    },
+    "/msrecord_todo/{docId}": {
+      "schema": { "$ref": "#/entities/TodoBoard" },
+      "description": "To-Do sticky-note board (singleton doc id: board)."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionTest" },
+      "description": "Startup connectivity check path."
+    }
+  }
+}
