@@ -6,8 +6,9 @@
  * - 컬렉션/문서: msrecord_todo/board
  *     { notes: Note[], updatedAt: Timestamp }
  *   Note = { id, text, due, color, done, tilt, createdAt }
- * - 보안 규칙(이 데이터베이스에 게시됨): `todo-firestore.rules` 참고
- *     match /msrecord_todo/{docId} { allow read, write: if true; }  (개인용 · 로그인 화면 없음)
+ * - 보안 규칙(이 데이터베이스에 게시됨): `firestore.rules` 참고
+ *     VocalMaster와 공용하는 통합 규칙(devNotes · msrecord_todo · vocalmaster_*)이며
+ *     msrecord_todo 는 문서 ID 'board'만, 스키마(notes · updatedAt)를 검증한다.
  * - 개발자 메모(firebase-config.js / firebase-notes.js)와는 분리된 전용 모듈입니다.
  *   (개발자 메모 설정은 비워 둔 그대로 두고, todo.html만 이 모듈을 불러 씁니다.)
  * - localStorage(msrecord:todo-notes-v1)는 캐시/오프라인 fallback으로 계속 사용합니다.

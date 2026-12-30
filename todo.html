@@ -661,13 +661,23 @@
             if (!snap.fromCache) cloudReady = true;
             const remote = Array.isArray(snap.notes) ? snap.notes : [];
 
-            if (!snap.exists || remote.length === 0) {
-              if (snap.fromCache && !snap.exists) return;
+            if (!snap.exists) {
+              // Cloud board was never created: migrate this device's localStorage board once.
+              // (Only when the server confirms the document is missing, never from a stale cache snapshot.)
+              if (snap.fromCache) return;
               if (!hasMigratedFlag() && notes.length > 0) {
                 pushLocalToCloud("first-migration");
                 return;
               }
-              if (remote.length === 0 && notes.length > 0 && hasMigratedFlag()) {
+              if (cloudReady) setSyncState("live");
+              return;
+            }
+
+            // The cloud board exists, so it is authoritative even when it is empty
+            // (e.g. every note was cleared on another device). Never re-upload stale local notes.
+            setMigratedFlag();
+            if (remote.length === 0) {
+              if (!snap.fromCache && notes.length > 0) {
                 notes = [];
                 saveNotesLocal();
                 render();
@@ -675,8 +685,6 @@
               if (cloudReady) setSyncState("live");
               return;
             }
-
-            setMigratedFlag();
             if (notesSignature(remote) === notesSignature(notes)) {
               if (cloudReady) setSyncState("live");
               return;
