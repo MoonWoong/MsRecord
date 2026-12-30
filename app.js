@@ -126,7 +126,7 @@
       actionWrap.className = "obj-actions";
       const openLabel = document.createElement("span");
       openLabel.className = "obj-open";
-      openLabel.textContent = "열기 ▸";
+      openLabel.textContent = "열기 →";
       actionWrap.appendChild(openLabel);
 
       mainBtn.append(thumbWrap, body, actionWrap);

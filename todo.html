@@ -486,6 +486,7 @@
         <span class="stat-pill">남은 할 일 <b id="statOpen">0</b></span>
         <span class="stat-pill">기한 있음 <b id="statDue">0</b></span>
         <span class="stat-pill">완료 <b id="statDone">0</b></span>
+        <span class="stat-pill">DB <b id="statSync">연결 중…</b></span>
       </div>
     </header>
 
@@ -544,6 +545,7 @@
     </form>
   </div>
 
+  <script src="todo-db.js"></script>
   <script>
     (() => {
       const KEY = "msrecord:todo-notes-v1";
@@ -556,6 +558,8 @@
         { id: "cream",  bg: "#f7efe1" }
       ];
       const TILTS = [-1.8, 1.3, -0.9, 1.6, -1.2, 0.8];
+
+      const CLOUD_MIGRATED_KEY = "msrecord:todo-cloud-migrated-v1";
 
       let notes = loadNotes();
       let selectedColor = COLORS[0].bg;
@@ -576,8 +580,117 @@
         return [];
       }
 
-      function saveNotes() {
+      let cloudTimer = null;
+      let cloudReady = false;
+      let migrationTried = false;
+
+      function saveNotesLocal() {
         try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch {}
+      }
+
+      function notesSignature(list) {
+        return JSON.stringify((Array.isArray(list) ? list : []).map((n) => ({
+          id: n.id,
+          text: n.text,
+          due: n.due || "",
+          color: n.color || "",
+          done: !!n.done,
+          tilt: typeof n.tilt === "number" ? n.tilt : 0,
+          createdAt: n.createdAt || 0
+        })));
+      }
+
+      function setSyncState(state) {
+        const el = $("#statSync");
+        if (!el) return;
+        el.textContent = state === "live" ? "실시간" : state === "saving" ? "저장 중…" : state === "local" ? "로컬" : "연결 중…";
+        el.title = state === "live"
+          ? "Firestore 실시간 동기화 중"
+          : state === "local"
+            ? "Firestore에 연결되지 않아 이 기기의 localStorage에만 저장됩니다"
+            : "";
+      }
+
+      function saveNotes() {
+        saveNotesLocal();
+        if (!window.TodoDB || !window.TodoDB.isConfigured()) return;
+        if (cloudReady) setSyncState("saving");
+        clearTimeout(cloudTimer);
+        cloudTimer = setTimeout(() => {
+          const snapshot = notes.slice();
+          window.TodoDB.save(snapshot).then(() => {
+            if (cloudReady) setSyncState("live");
+          }).catch((err) => {
+            console.warn("[todo] Firestore save failed:", err);
+            setSyncState("local");
+          });
+        }, 180);
+      }
+
+      function hasMigratedFlag() {
+        try { return localStorage.getItem(CLOUD_MIGRATED_KEY) === "1"; } catch { return false; }
+      }
+      function setMigratedFlag() {
+        try { localStorage.setItem(CLOUD_MIGRATED_KEY, "1"); } catch {}
+      }
+
+      function pushLocalToCloud(reason) {
+        if (migrationTried) return;
+        migrationTried = true;
+        setSyncState("saving");
+        window.TodoDB.save(notes.slice()).then(() => {
+          setMigratedFlag();
+          if (cloudReady) setSyncState("live");
+          console.info("[todo] localStorage → Firestore 업로드 완료:", reason);
+        }).catch((err) => {
+          migrationTried = false;
+          console.warn("[todo] Firestore migration failed:", err);
+          setSyncState("local");
+        });
+      }
+
+      function initCloud() {
+        if (!window.TodoDB || !window.TodoDB.isConfigured()) {
+          setSyncState("local");
+          return;
+        }
+        setSyncState("connecting");
+        window.TodoDB.subscribe(
+          (snap) => {
+            if (snap.hasPendingWrites) return;
+            if (!snap.fromCache) cloudReady = true;
+            const remote = Array.isArray(snap.notes) ? snap.notes : [];
+
+            if (!snap.exists || remote.length === 0) {
+              if (snap.fromCache && !snap.exists) return;
+              if (!hasMigratedFlag() && notes.length > 0) {
+                pushLocalToCloud("first-migration");
+                return;
+              }
+              if (remote.length === 0 && notes.length > 0 && hasMigratedFlag()) {
+                notes = [];
+                saveNotesLocal();
+                render();
+              }
+              if (cloudReady) setSyncState("live");
+              return;
+            }
+
+            setMigratedFlag();
+            if (notesSignature(remote) === notesSignature(notes)) {
+              if (cloudReady) setSyncState("live");
+              return;
+            }
+            notes = remote;
+            saveNotesLocal();
+            if (cloudReady) setSyncState("live");
+            render();
+          },
+          (err) => {
+            console.warn("[todo] Firestore subscribe failed:", err);
+            setSyncState("local");
+          }
+        );
       }
 
       function colorBg(c) {
@@ -793,6 +906,7 @@
         closeEdit();
       });
 
+      initCloud();
       render();
     })();
   </script>
