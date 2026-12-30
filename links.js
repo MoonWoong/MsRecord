@@ -2,9 +2,9 @@
  * M's Record — 방 오브젝트 설정
  *
  * 방 화면의 포인트를 누르면 영화관 모드 프레임으로 열리는 5개 핵심 공간입니다.
- * - Kitchen (CookMaster) & Running (PaceMaster)는 실서비스 주소가 연결돼 있습니다.
- * - To-Do (todo.html), Vocal (karaoke.html), Local (courses.html)는
- *   같은 사이트 안의 자체 페이지입니다. (추후 외부 페이지로 교체 예정)
+ * - Kitchen (CookMaster), Running (PaceMaster), Vocal (VocalMaster), Local (CourseMaster)는
+ *   각각 독립 배포된 외부 사이트가 연결돼 있습니다.
+ * - To-Do (todo.html)는 같은 사이트 안의 자체 페이지입니다.
  */
 window.ROOM_OBJECTS = [
   {
@@ -48,9 +48,9 @@ window.ROOM_OBJECTS = [
     title: "남자 보컬 추천곡",
     shortLabel: "Vocal",
     category: "Vocal",
-    url: "karaoke.html",
+    url: "https://vocalmaster-ms.netlify.app/",
     image: "assets/obj-karaoke.jpg",
-    description: "실제 113곡 TJ·금영 번호 복사, 초성 검색, 키 조절·개인 메모, 랜덤 선곡을 담은 보컬 수첩.",
+    description: "실제 113곡 TJ·금영 번호 복사, 초성 검색, 키 조절·개인 메모, 랜덤 선곡을 담은 VocalMaster.",
     hint: "노래 부스를 누르면 노래방 페이지가 화면 안에 열려요.",
     color: "#5e6da8",
     hotspot: { left: 60, top: 35, width: 21, height: 41, pinX: 48, pinY: 22 }
@@ -60,9 +60,9 @@ window.ROOM_OBJECTS = [
     title: "동네 맛집·러닝·산책 코스",
     shortLabel: "Local",
     category: "Local",
-    url: "courses.html",
+    url: "https://coursemaster-ms.netlify.app/",
     image: "assets/obj-map.jpg",
-    description: "일원1동 출발 네이버 지도 기반 맛집·카페·산책·러닝 코스, 실시간 날씨 추천과 미니맵까지.",
+    description: "일원1동 출발 서울·분당 14개 코스와 네이버 지도, 실시간 날씨 추천, 미니맵을 담은 CourseMaster.",
     hint: "동네 지도를 누르면 코스 페이지가 화면 안에 열려요.",
     color: "#b8873c",
     hotspot: { left: 82, top: 31, width: 12.5, height: 51, pinX: 50, pinY: 18 }
