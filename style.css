@@ -464,6 +464,367 @@ html[data-theme="night"] .spot-label {
   margin-right: 8px;
 }
 
+/* Developer Memo Modal */
+.dev-memo-trigger {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.dev-memo-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dev-memo-count[hidden] {
+  display: none;
+}
+
+body.dev-memo-open {
+  overflow: hidden;
+}
+
+.dev-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(20, 16, 12, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.dev-modal-backdrop[hidden] {
+  display: none;
+}
+
+.dev-modal-card {
+  width: min(680px, 100%);
+  max-height: min(88vh, 820px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 20px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.dev-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dev-modal-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dev-modal-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.dev-close-btn {
+  border: 0;
+  background: var(--paper-soft);
+  color: var(--ink-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dev-close-btn:hover {
+  color: var(--ink);
+}
+
+.dev-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.dev-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dev-kind-group,
+.dev-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.dev-kind-btn,
+.dev-filter-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.dev-kind-btn.is-on,
+.dev-filter-btn.is-on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.dev-select,
+.dev-input,
+.dev-textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.dev-select {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 999px;
+}
+
+.dev-input {
+  width: 100%;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.dev-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 82px;
+}
+
+.dev-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dev-shortcut {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.dev-form-btns,
+.dev-backup-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.dev-btn.small {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.dev-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.dev-btn:hover {
+  border-color: var(--accent);
+}
+
+.dev-btn.danger:hover {
+  border-color: #b94a3a;
+  color: #b94a3a;
+}
+
+.dev-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dev-note-list {
+  flex: 1;
+  min-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.dev-empty {
+  padding: 26px 12px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.dev-note-item {
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dev-note-item.is-done {
+  opacity: 0.68;
+}
+
+.dev-note-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dev-note-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.dev-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  color: var(--ink-muted);
+}
+
+.dev-badge.prompt {
+  background: rgba(94, 109, 168, 0.14);
+  color: #5e6da8;
+}
+
+.dev-badge.idea {
+  background: rgba(184, 135, 60, 0.16);
+  color: #9e6f22;
+}
+
+.dev-badge.fix {
+  background: rgba(201, 111, 83, 0.15);
+  color: #b4573c;
+}
+
+html[data-theme="night"] .dev-badge.prompt { color: #a5b4eb; }
+html[data-theme="night"] .dev-badge.idea { color: #e6bf6e; }
+html[data-theme="night"] .dev-badge.fix { color: #f09c82; }
+
+.dev-note-time {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.dev-note-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dev-note-item.is-done .dev-note-title {
+  text-decoration: line-through;
+}
+
+.dev-note-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dev-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.dev-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.dev-status {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
 /* Cinema / Theater-mode Frame Viewer */
 body.theater-open {
   overflow: hidden;

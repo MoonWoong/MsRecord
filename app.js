@@ -1,7 +1,9 @@
 (() => {
   const THEME_STORAGE_KEY = "msrecord:theme";
+  const DEV_NOTES_STORAGE_KEY = "msrecord:dev-notes-v1";
   const $ = (sel) => document.querySelector(sel);
   let lastFocusedBeforeTheater = null;
+  let lastFocusedBeforeDevMemo = null;
 
   function setActiveSpot(id) {
     document.querySelectorAll(".hotspot[data-id]").forEach((el) => {
@@ -184,7 +186,306 @@
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !$("#theaterModal").hidden) closeTheater();
+      if (e.key === "Escape") {
+        if (!$("#theaterModal").hidden) closeTheater();
+        else if (!$("#devMemoModal").hidden) closeDevMemo();
+      }
+    });
+  }
+
+  /* ---------- Developer Memo & Prompt Scratchpad ---------- */
+  const KIND_LABELS = { prompt: "프롬프트", idea: "아이디어", fix: "수정" };
+  let devNotes = [];
+  let devKind = "prompt";
+  let devFilter = "active";
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadDevNotes() {
+    try {
+      const raw = localStorage.getItem(DEV_NOTES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveDevNotes() {
+    try {
+      localStorage.setItem(DEV_NOTES_STORAGE_KEY, JSON.stringify(devNotes));
+    } catch {
+      // ignore storage errors
+    }
+    updateDevMemoBadge();
+  }
+
+  function setDevStatus(msg) {
+    const el = $("#devMemoStatus");
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(setDevStatus._t);
+    setDevStatus._t = setTimeout(() => {
+      el.textContent = "로컬 저장소 자동 저장";
+    }, 2000);
+  }
+
+  function formatStamp(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${mm}.${dd} ${hh}:${min}`;
+  }
+
+  function updateDevMemoBadge() {
+    const count = devNotes.filter((n) => !n.done).length;
+    const badge = $("#devMemoCount");
+    badge.textContent = String(count);
+    badge.hidden = count === 0;
+  }
+
+  function setDevKind(kind) {
+    devKind = kind;
+    document.querySelectorAll(".dev-kind-btn").forEach((btn) => {
+      btn.classList.toggle("is-on", btn.dataset.kind === kind);
+    });
+  }
+
+  function resetDevForm() {
+    $("#devNoteId").value = "";
+    $("#devNoteTitle").value = "";
+    $("#devNoteBody").value = "";
+    $("#devNoteProject").value = "전체";
+    $("#devNoteSubmit").textContent = "메모 저장";
+    $("#devNoteCancelEdit").hidden = true;
+    setDevKind("prompt");
+  }
+
+  function renderDevNotes() {
+    const listEl = $("#devNoteList");
+    const filtered = devNotes.filter((n) => {
+      if (devFilter === "active") return !n.done;
+      if (devFilter === "done") return Boolean(n.done);
+      return !n.done && n.kind === devFilter;
+    });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="dev-empty">${devFilter === "done" ? "완료된 메모가 아직 없어요." : "저장된 메모가 없어요. 위 입력창에 아이디어나 수정 프롬프트를 남겨보세요!"}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((n) => {
+      const kind = KIND_LABELS[n.kind] ? n.kind : "prompt";
+      return `
+        <article class="dev-note-item ${n.done ? "is-done" : ""}" data-note-id="${esc(n.id)}">
+          <div class="dev-note-meta">
+            <div class="dev-note-badges">
+              <span class="dev-badge ${kind}">${KIND_LABELS[kind]}</span>
+              <span class="dev-badge">${esc(n.project || "전체")}</span>
+            </div>
+            <span class="dev-note-time">${esc(formatStamp(n.updatedAt || n.createdAt))}</span>
+          </div>
+          <h3 class="dev-note-title">${esc(n.title)}</h3>
+          <p class="dev-note-body">${esc(n.body)}</p>
+          <div class="dev-note-actions">
+            <button type="button" class="dev-btn small" data-dev-action="copy" data-id="${esc(n.id)}">복사</button>
+            <button type="button" class="dev-btn small" data-dev-action="toggle" data-id="${esc(n.id)}">${n.done ? "다시 열기" : "완료"}</button>
+            <button type="button" class="dev-btn small" data-dev-action="edit" data-id="${esc(n.id)}">수정</button>
+            <button type="button" class="dev-btn small danger" data-dev-action="delete" data-id="${esc(n.id)}">삭제</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function openDevMemo() {
+    lastFocusedBeforeDevMemo = document.activeElement;
+    $("#devMemoModal").hidden = false;
+    document.body.classList.add("dev-memo-open");
+    renderDevNotes();
+    $("#devNoteBody").focus();
+  }
+
+  function closeDevMemo() {
+    const modal = $("#devMemoModal");
+    if (modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove("dev-memo-open");
+    if (lastFocusedBeforeDevMemo && typeof lastFocusedBeforeDevMemo.focus === "function") {
+      lastFocusedBeforeDevMemo.focus();
+      lastFocusedBeforeDevMemo = null;
+    }
+  }
+
+  async function copyDevNote(text) {
+    let ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {}
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch {}
+    }
+    setDevStatus(ok ? "프롬프트 내용을 복사했어요!" : "복사에 실패했어요. 직접 선택해 복사해 주세요.");
+  }
+
+  function initDevMemo() {
+    devNotes = loadDevNotes();
+    updateDevMemoBadge();
+
+    $("#devMemoBtn").addEventListener("click", openDevMemo);
+    $("#devMemoClose").addEventListener("click", closeDevMemo);
+    $("#devMemoModal").addEventListener("click", (e) => {
+      if (e.target.id === "devMemoModal") closeDevMemo();
+    });
+
+    document.querySelectorAll(".dev-kind-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setDevKind(btn.dataset.kind));
+    });
+
+    document.querySelectorAll(".dev-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        devFilter = btn.dataset.filter;
+        document.querySelectorAll(".dev-filter-btn").forEach((b) => {
+          b.classList.toggle("is-on", b === btn);
+        });
+        renderDevNotes();
+      });
+    });
+
+    $("#devNoteCancelEdit").addEventListener("click", resetDevForm);
+
+    $("#devNoteBody").addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        $("#devMemoForm").requestSubmit();
+      }
+    });
+
+    $("#devMemoForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const body = $("#devNoteBody").value.trim();
+      if (!body) return;
+      const rawTitle = $("#devNoteTitle").value.trim();
+      const title = rawTitle || body.split("\n")[0].slice(0, 48);
+      const project = $("#devNoteProject").value;
+      const editId = $("#devNoteId").value;
+      const now = new Date().toISOString();
+
+      if (editId) {
+        const idx = devNotes.findIndex((n) => n.id === editId);
+        if (idx !== -1) {
+          devNotes[idx] = { ...devNotes[idx], title, body, kind: devKind, project, updatedAt: now };
+        }
+        setDevStatus("메모를 수정했어요.");
+      } else {
+        devNotes.unshift({
+          id: `note_${Date.now()}`,
+          title,
+          body,
+          kind: devKind,
+          project,
+          done: false,
+          createdAt: now,
+          updatedAt: now
+        });
+        setDevStatus("새 메모를 저장했어요.");
+      }
+
+      saveDevNotes();
+      resetDevForm();
+      renderDevNotes();
+    });
+
+    $("#devNoteList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dev-action]");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.devAction;
+      const note = devNotes.find((n) => n.id === id);
+      if (!note) return;
+
+      if (action === "copy") {
+        copyDevNote(note.body);
+      } else if (action === "toggle") {
+        note.done = !note.done;
+        note.updatedAt = new Date().toISOString();
+        saveDevNotes();
+        renderDevNotes();
+        setDevStatus(note.done ? "완료됨으로 옮겼어요." : "진행 중으로 되돌렸어요.");
+      } else if (action === "edit") {
+        $("#devNoteId").value = note.id;
+        $("#devNoteTitle").value = note.title || "";
+        $("#devNoteBody").value = note.body || "";
+        $("#devNoteProject").value = note.project || "전체";
+        setDevKind(note.kind || "prompt");
+        $("#devNoteSubmit").textContent = "수정 저장";
+        $("#devNoteCancelEdit").hidden = false;
+        $("#devNoteBody").focus();
+      } else if (action === "delete") {
+        devNotes = devNotes.filter((n) => n.id !== id);
+        if ($("#devNoteId").value === id) resetDevForm();
+        saveDevNotes();
+        renderDevNotes();
+        setDevStatus("메모를 삭제했어요.");
+      }
+    });
+
+    $("#devExportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), notes: devNotes }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "msrecord-dev-notes.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setDevStatus("백업 JSON 파일을 저장했어요.");
+    });
+
+    $("#devImportBtn").addEventListener("click", () => {
+      $("#devImportInput").click();
+    });
+
+    $("#devImportInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const notes = Array.isArray(parsed) ? parsed : parsed.notes;
+          if (!Array.isArray(notes)) throw new Error("invalid");
+          devNotes = notes;
+          saveDevNotes();
+          renderDevNotes();
+          setDevStatus("백업 메모를 불러왔어요!");
+        } catch {
+          setDevStatus("올바른 JSON 백업 파일이 아니에요.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
     });
   }
 
@@ -192,4 +493,5 @@
   initTheme();
   renderRoom();
   initTheater();
+  initDevMemo();
 })();
