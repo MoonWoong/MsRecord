@@ -79,7 +79,7 @@
       category: "Vocal",
       url: urls.vocal,
       image: "assets/obj-karaoke.jpg",
-      description: "실제 113곡 TJ·금영 번호 복사, 초성 검색, 키 조절·개인 메모, 랜덤 선곡을 담은 VocalMaster.",
+      description: "TJ·금영 번호 복사, 초성 검색, 키 조절·개인 메모, 랜덤 선곡을 담은 VocalMaster.",
       hint: "노래 부스를 누르면 노래방 페이지가 화면 안에 열려요.",
       color: "#5e6da8",
       hotspot: { left: 60, top: 35, width: 21, height: 41, pinX: 48, pinY: 22 }
