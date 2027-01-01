@@ -90,11 +90,18 @@
   }
 
   async function fetchCollection(dbId, colName) {
-    const res = await fetch(`${BASE}/${dbId}/documents/${colName}?pageSize=100&key=${API_KEY}`, { cache: "no-store" });
+    // Use structuredQuery runQuery because REST collection GET can return 403 even when list is allowed
+    const res = await fetch(`${BASE}/${dbId}/documents:runQuery?key=${API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: colName }] } }),
+      cache: "no-store"
+    });
     if (res.status === 404) return [];
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    return (json.documents || []).map(parseFsDoc).filter(Boolean);
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    return rows.map((row) => row && row.document ? parseFsDoc(row.document) : null).filter(Boolean);
   }
 
   function readLocalJson(key) {
@@ -112,12 +119,13 @@
       for (const r of races) {
         if (!r || !r.name || !isValidDate(r.date)) continue;
         if (r.status && r.status !== "scheduled") continue;
-        const suffix = r.course ? ` (${r.course})` : "";
+        const shortCourse = r.course ? String(r.course).replace(/\s*\([^)]*\)/g, "").trim() : "";
+        const suffix = shortCourse ? ` (${shortCourse})` : "";
         out.push({
           id: `auto-race-${r.id || r.date}`,
           title: `${r.name}${suffix}`,
           date: r.date,
-          emoji: "🏃",
+          emoji: r.isTarget ? "🎯" : "🏃",
           color: "#c0624a",
           repeatYearly: false,
           auto: true,

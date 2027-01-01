@@ -540,6 +540,17 @@
     if (glanceDev) glanceDev.textContent = `${count}건`;
   }
 
+  function getCombinedDdayItems() {
+    const filteredAuto = autoDdayItems.filter((a) => {
+      // Avoid duplicating manual baby due-date card if user already saved same date manually
+      if (a.id === "auto-ks-due" && ddayItems.some((m) => m.date === a.date && /둘째|출산/.test(m.title || ""))) {
+        return false;
+      }
+      return true;
+    });
+    return ddayItems.concat(filteredAuto);
+  }
+
   function updateTodayGlance() {
     // 1. To-Do remaining count from localStorage (updated live when todo board syncs)
     const todoEl = $("#glanceTodoVal");
@@ -554,7 +565,7 @@
     // 2. Nearest upcoming D-Day (manual + auto-synced)
     const ddayEl = $("#glanceDdayVal");
     if (ddayEl) {
-      const combined = ddayItems.concat(autoDdayItems);
+      const combined = getCombinedDdayItems();
       const upcoming = combined
         .map((item) => ({ item, meta: computeDdayMeta(item) }))
         .filter((x) => x.meta.diff >= 0 && x.meta.diff < 99999)
@@ -986,13 +997,14 @@
     const grid = $("#ddayGrid");
     if (!grid) return;
 
+    const combined = getCombinedDdayItems();
     const autoBadge = $("#ddayAutoBadge");
     if (autoBadge) {
-      autoBadge.textContent = `자동 ${autoDdayItems.length}`;
-      autoBadge.hidden = autoDdayItems.length === 0;
+      const shownAutoCount = combined.length - ddayItems.length;
+      autoBadge.textContent = `자동 ${shownAutoCount}`;
+      autoBadge.hidden = shownAutoCount <= 0;
     }
 
-    const combined = ddayItems.concat(autoDdayItems);
     if (!combined.length) {
       grid.innerHTML = `
         <div class="dday-empty">
