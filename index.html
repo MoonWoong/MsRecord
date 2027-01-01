@@ -75,6 +75,18 @@
         </div>
       </section>
 
+      <!-- D-Day Board Strip -->
+      <section class="dday-section" aria-label="다가오는 D-Day 보드">
+        <div class="section-meta dday-meta">
+          <div class="dday-heading-wrap">
+            <h2 class="section-heading">D-Day Board</h2>
+            <span id="ddaySyncBadge" class="dday-sync-badge" title="저장 상태">로컬</span>
+          </div>
+          <button id="ddayAddBtn" class="dev-btn small primary" type="button">+ D-Day 추가</button>
+        </div>
+        <div id="ddayGrid" class="dday-grid" aria-live="polite"></div>
+      </section>
+
       <!-- 5 Room Object Cards -->
       <section class="objects-section" aria-label="방에 놓인 공간 5곳">
         <div class="section-meta">
@@ -201,9 +213,64 @@
     </div>
   </div>
 
+  <!-- D-Day Add / Edit Modal -->
+  <div id="ddayModal" class="dev-modal-backdrop" hidden>
+    <div class="dev-modal-card dday-modal-card" role="dialog" aria-modal="true" aria-labelledby="ddayModalTitle">
+      <div class="dev-modal-head">
+        <div>
+          <h2 id="ddayModalTitle">D-Day 추가</h2>
+          <p class="dev-modal-sub">기념일, 마라톤 대회, 출산 예정일, 차량 검사일 등 중요한 날짜를 모아두세요.</p>
+        </div>
+        <button id="ddayModalClose" class="dev-close-btn" type="button" aria-label="닫기 (ESC)">×</button>
+      </div>
+
+      <form id="ddayForm" class="dev-form">
+        <input type="hidden" id="ddayEditId" />
+        <input id="ddayTitle" class="dev-input" type="text" maxlength="80" required placeholder="예: 서울마라톤 풀코스, 결혼기념일, 자동차 검사" />
+
+        <div class="dday-form-row">
+          <label class="dday-field">
+            <span>목표 날짜</span>
+            <input id="ddayDate" class="dev-input" type="date" required />
+          </label>
+          <label class="dday-field dday-emoji-field">
+            <span>아이콘</span>
+            <select id="ddayEmoji" class="dev-select" aria-label="아이콘 선택">
+              <option value="📅">📅 일정</option>
+              <option value="🏃">🏃 러닝</option>
+              <option value="👶">👶 육아</option>
+              <option value="🎂">🎂 기념일</option>
+              <option value="🚗">🚗 차량</option>
+              <option value="✈️">✈️ 여행</option>
+              <option value="🏥">🏥 검진</option>
+              <option value="⭐">⭐ 목표</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="dday-options-row">
+          <div id="ddayColors" class="dday-colors" role="radiogroup" aria-label="카드 색상"></div>
+          <label class="dday-repeat-label">
+            <input id="ddayRepeat" type="checkbox" />
+            <span>매년 반복</span>
+          </label>
+        </div>
+
+        <div class="dev-form-foot">
+          <button id="ddayDeleteBtn" class="dev-btn danger" type="button" hidden>삭제</button>
+          <div class="dev-form-btns">
+            <button id="ddayCancelBtn" class="dev-btn" type="button">취소</button>
+            <button id="ddaySubmitBtn" class="dev-btn primary" type="submit">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="links.js"></script>
   <script src="firebase-config.js"></script>
   <script type="module" src="firebase-notes.js"></script>
+  <script src="dday-db.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

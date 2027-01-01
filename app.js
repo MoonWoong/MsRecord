@@ -220,6 +220,7 @@
       if (e.key === "Escape") {
         if (!$("#theaterModal").hidden) closeTheater();
         else if (!$("#devMemoModal").hidden) closeDevMemo();
+        else if ($("#ddayModal") && !$("#ddayModal").hidden) closeDdayModal();
       }
     });
   }
@@ -585,9 +586,285 @@
     });
   }
 
+  /* ---------- D-Day Board (Firestore + localStorage fallback) ---------- */
+  const DDAY_KEY = "msrecord:dday-v1";
+  const DDAY_COLORS = ["#b87c28", "#4d7c5c", "#c0624a", "#5c6da8", "#8d63a6", "#6b7280"];
+  let ddayItems = [];
+  let ddayColor = DDAY_COLORS[0];
+  let ddayCloudReady = false;
+  let ddaySaveTimer = null;
+  let lastFocusedBeforeDday = null;
+
+  function loadDdayLocal() {
+    try {
+      const raw = localStorage.getItem(DDAY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  }
+
+  function saveDdayLocal() {
+    try { localStorage.setItem(DDAY_KEY, JSON.stringify(ddayItems)); } catch {}
+  }
+
+  function setDdaySyncBadge(state, titleText) {
+    const badge = $("#ddaySyncBadge");
+    if (!badge) return;
+    badge.className = "dday-sync-badge" + (state === "live" ? " is-live" : state === "local" ? " is-local" : "");
+    badge.textContent = state === "live" ? "실시간" : state === "saving" ? "저장 중…" : "로컬";
+    badge.title = titleText || "";
+  }
+
+  function saveDday() {
+    saveDdayLocal();
+    if (!window.DdayDB || !window.DdayDB.isConfigured()) {
+      setDdaySyncBadge("local", "Firebase 미연결 — 이 기기 localStorage에만 저장됩니다");
+      return;
+    }
+    if (ddayCloudReady) setDdaySyncBadge("saving", "Firestore 저장 중…");
+    clearTimeout(ddaySaveTimer);
+    ddaySaveTimer = setTimeout(() => {
+      window.DdayDB.save(ddayItems.slice())
+        .then(() => {
+          ddayCloudReady = true;
+          setDdaySyncBadge("live", "Firestore 실시간 동기화 중");
+        })
+        .catch((err) => {
+          console.warn("[dday] Firestore save failed:", err);
+          const msg = err && err.code === "permission-denied"
+            ? "firestore.rules 게시 전 — 이 기기 localStorage에 안전하게 보관됩니다"
+            : "오프라인/오류 — 이 기기 localStorage에 저장됩니다";
+          setDdaySyncBadge("local", msg);
+        });
+    }, 180);
+  }
+
+  function todayMidnight() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function computeDdayMeta(item) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(item.date || ""));
+    if (!m) return { diff: 999999, label: "날짜?", targetStr: "", cls: "" };
+    const today = todayMidnight();
+    let y = Number(m[1]);
+    const mo = Number(m[2]) - 1;
+    const da = Number(m[3]);
+    let target = new Date(y, mo, da);
+
+    if (item.repeatYearly) {
+      target = new Date(today.getFullYear(), mo, da);
+      if (target < today) target = new Date(today.getFullYear() + 1, mo, da);
+      y = target.getFullYear();
+    }
+
+    const diff = Math.round((target - today) / 86400000);
+    const targetStr = `${y}.${String(mo + 1).padStart(2, "0")}.${String(da).padStart(2, "0")}`;
+    let label = diff === 0 ? "D-DAY" : diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+    let cls = diff === 0 ? "is-today" : diff < 0 ? "is-past" : "";
+    return { diff, label, targetStr, cls };
+  }
+
+  function renderDdayBoard() {
+    const grid = $("#ddayGrid");
+    if (!grid) return;
+
+    if (!ddayItems.length) {
+      grid.innerHTML = `
+        <div class="dday-empty">
+          <span>등록된 D-Day가 아직 없어요. 마라톤 대회·기념일·출산 예정일·차량 검사일을 추가해 보세요!</span>
+          <button id="ddayEmptyAddBtn" class="dev-btn small primary" type="button">첫 D-Day 만들기</button>
+        </div>
+      `;
+      const btn = $("#ddayEmptyAddBtn");
+      if (btn) btn.addEventListener("click", () => openDdayModal(null));
+      return;
+    }
+
+    const enriched = ddayItems
+      .map((item) => ({ item, meta: computeDdayMeta(item) }))
+      .sort((a, b) => {
+        const aFuture = a.meta.diff >= 0;
+        const bFuture = b.meta.diff >= 0;
+        if (aFuture !== bFuture) return aFuture ? -1 : 1;
+        if (aFuture) return a.meta.diff - b.meta.diff;
+        return b.meta.diff - a.meta.diff; // most recent past first
+      });
+
+    grid.innerHTML = enriched.map(({ item, meta }) => `
+      <button type="button" class="dday-card ${meta.cls}" data-dday-id="${esc(item.id)}" style="--dday-color:${esc(item.color || DDAY_COLORS[0])}">
+        <div class="dday-card-top">
+          <span class="dday-emoji" aria-hidden="true">${esc(item.emoji || "📅")}</span>
+          <span class="dday-count">${esc(meta.label)}</span>
+        </div>
+        <h3 class="dday-card-title">${esc(item.title)}</h3>
+        <span class="dday-card-date">
+          ${esc(meta.targetStr)}
+          ${item.repeatYearly ? `<span class="dday-repeat-chip">매년</span>` : ""}
+        </span>
+      </button>
+    `).join("");
+  }
+
+  function renderDdayColorPicker() {
+    const wrap = $("#ddayColors");
+    if (!wrap) return;
+    wrap.innerHTML = DDAY_COLORS.map((c) => `
+      <button type="button" class="dday-color-dot ${c === ddayColor ? "is-on" : ""}" data-dday-color="${c}" style="background:${c}" aria-label="색상 ${c}"></button>
+    `).join("");
+  }
+
+  function openDdayModal(item) {
+    const modal = $("#ddayModal");
+    if (!modal) return;
+    lastFocusedBeforeDday = document.activeElement;
+    if (item) {
+      $("#ddayModalTitle").textContent = "D-Day 수정";
+      $("#ddayEditId").value = item.id;
+      $("#ddayTitle").value = item.title || "";
+      $("#ddayDate").value = item.date || "";
+      $("#ddayEmoji").value = item.emoji || "📅";
+      $("#ddayRepeat").checked = Boolean(item.repeatYearly);
+      ddayColor = DDAY_COLORS.includes(item.color) ? item.color : DDAY_COLORS[0];
+      $("#ddayDeleteBtn").hidden = false;
+      $("#ddaySubmitBtn").textContent = "수정 저장";
+    } else {
+      $("#ddayModalTitle").textContent = "D-Day 추가";
+      $("#ddayEditId").value = "";
+      $("#ddayTitle").value = "";
+      const d = new Date();
+      $("#ddayDate").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      $("#ddayEmoji").value = "📅";
+      $("#ddayRepeat").checked = false;
+      ddayColor = DDAY_COLORS[0];
+      $("#ddayDeleteBtn").hidden = true;
+      $("#ddaySubmitBtn").textContent = "저장";
+    }
+    renderDdayColorPicker();
+    modal.hidden = false;
+    document.body.classList.add("dev-memo-open");
+    $("#ddayTitle").focus();
+  }
+
+  function closeDdayModal() {
+    const modal = $("#ddayModal");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    if ($("#devMemoModal").hidden) {
+      document.body.classList.remove("dev-memo-open");
+    }
+    if (lastFocusedBeforeDday && typeof lastFocusedBeforeDday.focus === "function") {
+      lastFocusedBeforeDday.focus();
+      lastFocusedBeforeDday = null;
+    }
+  }
+
+  function initDdayBoard() {
+    if (!$("#ddayGrid")) return;
+    ddayItems = loadDdayLocal();
+    renderDdayBoard();
+
+    $("#ddayAddBtn").addEventListener("click", () => openDdayModal(null));
+    $("#ddayModalClose").addEventListener("click", closeDdayModal);
+    $("#ddayCancelBtn").addEventListener("click", closeDdayModal);
+    $("#ddayModal").addEventListener("click", (e) => {
+      if (e.target.id === "ddayModal") closeDdayModal();
+    });
+    $("#ddayColors").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dday-color]");
+      if (!btn) return;
+      ddayColor = btn.dataset.ddayColor;
+      renderDdayColorPicker();
+    });
+    $("#ddayGrid").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-dday-id]");
+      if (!card) return;
+      const item = ddayItems.find((x) => x.id === card.dataset.ddayId);
+      if (item) openDdayModal(item);
+    });
+    $("#ddayDeleteBtn").addEventListener("click", () => {
+      const id = $("#ddayEditId").value;
+      if (!id) return;
+      ddayItems = ddayItems.filter((x) => x.id !== id);
+      saveDday();
+      renderDdayBoard();
+      closeDdayModal();
+    });
+    $("#ddayForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = $("#ddayTitle").value.trim().slice(0, 80);
+      const date = $("#ddayDate").value;
+      if (!title || !date) return;
+      const editId = $("#ddayEditId").value;
+      const emoji = $("#ddayEmoji").value || "📅";
+      const repeatYearly = $("#ddayRepeat").checked;
+
+      if (editId) {
+        const target = ddayItems.find((x) => x.id === editId);
+        if (target) {
+          target.title = title;
+          target.date = date;
+          target.emoji = emoji;
+          target.color = ddayColor;
+          target.repeatYearly = repeatYearly;
+        }
+      } else {
+        ddayItems.push({
+          id: `d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          date,
+          emoji,
+          color: ddayColor,
+          repeatYearly,
+          createdAt: Date.now()
+        });
+      }
+      saveDday();
+      renderDdayBoard();
+      closeDdayModal();
+    });
+
+    if (window.DdayDB && window.DdayDB.isConfigured()) {
+      window.DdayDB.subscribe(
+        (snap) => {
+          if (snap.hasPendingWrites) return;
+          if (!snap.fromCache) {
+            ddayCloudReady = true;
+            setDdaySyncBadge("live", "Firestore 실시간 동기화 중");
+          }
+          if (!snap.exists) {
+            if (!snap.fromCache && ddayItems.length > 0) {
+              saveDday();
+            }
+            return;
+          }
+          if (JSON.stringify(snap.items) !== JSON.stringify(ddayItems)) {
+            ddayItems = snap.items;
+            saveDdayLocal();
+            renderDdayBoard();
+          }
+        },
+        (err) => {
+          console.warn("[dday] Firestore subscribe failed:", err);
+          const msg = err && err.code === "permission-denied"
+            ? "firestore.rules 게시 전 — 이 기기 localStorage에 저장됩니다"
+            : "오프라인 — 이 기기 localStorage에 저장됩니다";
+          setDdaySyncBadge("local", msg);
+        }
+      );
+    } else {
+      setDdaySyncBadge("local", "이 기기 localStorage에 저장됩니다");
+    }
+  }
+
   renderDate();
   initTheme();
   renderRoom();
+  initDdayBoard();
   initTheater();
   initDevMemo();
 })();

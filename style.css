@@ -310,6 +310,210 @@ html[data-theme="night"] .spot-label {
   letter-spacing: -0.01em;
 }
 
+/* D-Day Board */
+.dday-section {
+  margin-bottom: 24px;
+}
+
+.dday-meta {
+  margin-bottom: 10px;
+}
+
+.dday-heading-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dday-sync-badge {
+  font-family: "IBM Plex Mono", "Noto Sans KR", monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.dday-sync-badge.is-live {
+  color: #2f855a;
+  border-color: rgba(47, 133, 90, 0.35);
+}
+
+html[data-theme="night"] .dday-sync-badge.is-live {
+  color: #7cd4a6;
+}
+
+.dday-sync-badge.is-local {
+  color: #9e6f22;
+}
+
+html[data-theme="night"] .dday-sync-badge.is-local {
+  color: #e6bf6e;
+}
+
+.dday-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.dday-card {
+  appearance: none;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--dday-color, var(--accent));
+  border-radius: 14px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dday-card:hover,
+.dday-card:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--dday-color, var(--accent)) 60%, var(--line));
+  box-shadow: 0 10px 22px rgba(48, 34, 18, 0.10);
+}
+
+.dday-card.is-today {
+  background: color-mix(in srgb, var(--dday-color, var(--accent)) 14%, var(--paper));
+}
+
+.dday-card.is-past {
+  opacity: 0.72;
+}
+
+.dday-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dday-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.dday-count {
+  font-family: "IBM Plex Mono", "Noto Sans KR", monospace;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--dday-color, var(--accent));
+}
+
+.dday-card-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dday-card-date {
+  font-family: "IBM Plex Mono", "Noto Sans KR", monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dday-repeat-chip {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.dday-empty {
+  grid-column: 1 / -1;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line);
+  background: color-mix(in srgb, var(--paper-soft) 65%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.dday-modal-card {
+  max-width: 460px;
+}
+
+.dday-form-row {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 10px;
+}
+
+.dday-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.dday-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dday-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dday-color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.dday-color-dot:hover {
+  transform: scale(1.12);
+}
+
+.dday-color-dot.is-on {
+  border-color: var(--ink);
+  transform: scale(1.12);
+}
+
+.dday-repeat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
 /* 5 Room Object Cards */
 .objects-grid {
   display: grid;

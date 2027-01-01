@@ -19,6 +19,7 @@ const PUBLIC_FILES = new Set([
   '/firebase-config.js',
   '/firebase-notes.js',
   '/todo-db.js',
+  '/dday-db.js',
   '/firebase-applet-config.json'
 ]);
 

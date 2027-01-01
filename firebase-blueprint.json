@@ -28,6 +28,16 @@
       },
       "required": ["notes", "updatedAt"]
     },
+    "DdayBoard": {
+      "title": "DdayBoard",
+      "description": "D-Day milestone board document synced by index.html.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "description": "Up to 100 D-Day milestones." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["items", "updatedAt"]
+    },
     "ConnectionTest": {
       "title": "ConnectionTest",
       "description": "Lightweight document used by startup connectivity check.",
@@ -45,6 +55,10 @@
     "/msrecord_todo/{docId}": {
       "schema": { "$ref": "#/entities/TodoBoard" },
       "description": "To-Do sticky-note board (singleton doc id: board)."
+    },
+    "/msrecord_dday/{docId}": {
+      "schema": { "$ref": "#/entities/DdayBoard" },
+      "description": "D-Day milestone board (singleton doc id: board)."
     },
     "/test/{docId}": {
       "schema": { "$ref": "#/entities/ConnectionTest" },
