@@ -568,6 +568,15 @@ html[data-theme="night"] .dday-sync-badge.is-local {
   border: 1px solid var(--line);
 }
 
+.dday-auto-chip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dday-color, var(--accent)) 14%, var(--paper));
+  color: var(--dday-color, var(--accent));
+}
+
 .dday-empty {
   grid-column: 1 / -1;
   padding: 16px 18px;

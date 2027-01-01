@@ -414,6 +414,7 @@
         lastFocusedBeforeTheater.focus();
         lastFocusedBeforeTheater = null;
       }
+      refreshAutoDdays();
     }, 220);
   }
 
@@ -550,16 +551,17 @@
       } catch {}
       todoEl.textContent = todoOpen === null ? "열기" : `${todoOpen}건`;
     }
-    // 2. Nearest upcoming D-Day
+    // 2. Nearest upcoming D-Day (manual + auto-synced)
     const ddayEl = $("#glanceDdayVal");
     if (ddayEl) {
-      const upcoming = ddayItems
+      const combined = ddayItems.concat(autoDdayItems);
+      const upcoming = combined
         .map((item) => ({ item, meta: computeDdayMeta(item) }))
         .filter((x) => x.meta.diff >= 0 && x.meta.diff < 99999)
         .sort((a, b) => a.meta.diff - b.meta.diff)[0];
       ddayEl.textContent = upcoming
         ? `${upcoming.meta.label} · ${upcoming.item.title.slice(0, 10)}`
-        : (ddayItems.length ? "등록됨" : "없음");
+        : (combined.length ? "등록됨" : "없음");
     }
     // 3. Dev memo count
     const devEl = $("#glanceDevVal");
@@ -885,6 +887,7 @@
   const DDAY_KEY = "msrecord:dday-v1";
   const DDAY_COLORS = ["#b87c28", "#4d7c5c", "#c0624a", "#5c6da8", "#8d63a6", "#6b7280"];
   let ddayItems = [];
+  let autoDdayItems = [];
   let ddayColor = DDAY_COLORS[0];
   let ddayCloudReady = false;
   let ddaySaveTimer = null;
@@ -903,6 +906,17 @@
 
   function saveDdayLocal() {
     try { localStorage.setItem(DDAY_KEY, JSON.stringify(ddayItems)); } catch {}
+  }
+
+  function refreshAutoDdays() {
+    if (window.DdayAuto && typeof window.DdayAuto.loadAll === "function") {
+      window.DdayAuto.loadAll().then((list) => {
+        autoDdayItems = Array.isArray(list) ? list : [];
+        renderDdayBoard();
+      }).catch((err) => {
+        console.warn("[dday-auto] loadAll failed:", err);
+      });
+    }
   }
 
   function setDdaySyncBadge(state, titleText) {
@@ -972,7 +986,14 @@
     const grid = $("#ddayGrid");
     if (!grid) return;
 
-    if (!ddayItems.length) {
+    const autoBadge = $("#ddayAutoBadge");
+    if (autoBadge) {
+      autoBadge.textContent = `자동 ${autoDdayItems.length}`;
+      autoBadge.hidden = autoDdayItems.length === 0;
+    }
+
+    const combined = ddayItems.concat(autoDdayItems);
+    if (!combined.length) {
       grid.innerHTML = `
         <div class="dday-empty">
           <span>등록된 D-Day가 아직 없어요. 마라톤 대회·기념일·출산 예정일·차량 검사일을 추가해 보세요!</span>
@@ -985,7 +1006,7 @@
       return;
     }
 
-    const enriched = ddayItems
+    const enriched = combined
       .map((item) => ({ item, meta: computeDdayMeta(item) }))
       .sort((a, b) => {
         const aFuture = a.meta.diff >= 0;
@@ -996,7 +1017,7 @@
       });
 
     grid.innerHTML = enriched.map(({ item, meta }) => `
-      <button type="button" class="dday-card ${meta.cls}" data-dday-id="${esc(item.id)}" style="--dday-color:${esc(item.color || DDAY_COLORS[0])}">
+      <button type="button" class="dday-card ${meta.cls}" ${item.auto ? `data-dday-auto="${esc(item.id)}"` : `data-dday-id="${esc(item.id)}"`} style="--dday-color:${esc(item.color || DDAY_COLORS[0])}" title="${item.auto ? `자동 연동 (${esc(item.source || "")}) · 클릭해 원본 열기` : "클릭해 수정/삭제"}">
         <div class="dday-card-top">
           <span class="dday-emoji" aria-hidden="true">${esc(item.emoji || "📅")}</span>
           <span class="dday-count">${esc(meta.label)}</span>
@@ -1005,6 +1026,7 @@
         <span class="dday-card-date">
           ${esc(meta.targetStr)}
           ${item.repeatYearly ? `<span class="dday-repeat-chip">매년</span>` : ""}
+          ${item.auto ? `<span class="dday-auto-chip">자동·${esc(item.source || "")}</span>` : ""}
         </span>
       </button>
     `).join("");
@@ -1082,6 +1104,19 @@
       renderDdayColorPicker();
     });
     $("#ddayGrid").addEventListener("click", (e) => {
+      const autoCard = e.target.closest("[data-dday-auto]");
+      if (autoCard) {
+        const found = autoDdayItems.find((x) => x.id === autoCard.dataset.ddayAuto);
+        if (!found || !found.openTarget) return;
+        const t = found.openTarget;
+        if (t.kind === "room") {
+          const obj = (Array.isArray(window.ROOM_OBJECTS) ? window.ROOM_OBJECTS : []).find((o) => o && o.id === t.id);
+          if (obj) openTheater(obj);
+        } else if (t.kind === "subpage" && t.url) {
+          openTheater({ title: t.title || found.title, url: t.url, color: t.color || found.color });
+        }
+        return;
+      }
       const card = e.target.closest("[data-dday-id]");
       if (!card) return;
       const item = ddayItems.find((x) => x.id === card.dataset.ddayId);
@@ -1188,6 +1223,15 @@
       );
     } else {
       setDdaySyncBadge("local", "이 기기 localStorage에 저장됩니다");
+    }
+
+    if (window.DdayAuto && typeof window.DdayAuto.loadAll === "function") {
+      window.DdayAuto.loadAll().then((list) => {
+        autoDdayItems = Array.isArray(list) ? list : [];
+        renderDdayBoard();
+      }).catch((err) => {
+        console.warn("[dday-auto] loadAll failed:", err);
+      });
     }
   }
 
