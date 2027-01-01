@@ -197,8 +197,33 @@
       white-space: nowrap;
     }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-    .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+    .btn.small { padding: 6px 12px; min-height: 36px; font-size: 12.5px; border-radius: 9px; }
     .btn.danger { color: #b4573c; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 16, 12, 0.52);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .modal-bg[hidden] { display: none; }
+    .modal-box {
+      width: min(460px, 100%);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-box h2 { margin: 0; font-size: 17px; }
+    .modal-box textarea { width: 100%; min-height: 76px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13.5px; padding: 9px 11px; }
+    .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
     .stage-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .chip {
@@ -235,8 +260,8 @@
       background: var(--card);
       box-shadow: 0 4px 14px rgba(64, 46, 28, 0.04);
     }
-    .check-item.is-done { opacity: 0.62; }
-    .check-item.is-done .check-title { text-decoration: line-through; }
+    .check-item.is-done { background: var(--soft); }
+    .check-item.is-done .check-title { text-decoration: line-through; color: var(--muted); }
     .check-box {
       width: 19px;
       height: 19px;
@@ -302,7 +327,7 @@
     <header class="head">
       <div>
         <h1>둘째 육아노트</h1>
-        <p>2027년 1월 출생 예정 · 출산 전부터 신생아·지원금 신청까지 단계별 체크리스트</p>
+        <p>출산 전부터 신생아 · 지원금 신청까지 단계별 체크리스트</p>
       </div>
       <div class="head-tools">
         <span class="pill">DB <b id="statSync">로컬</b></span>
@@ -356,6 +381,28 @@
     <div id="stagesWrap" style="display:flex;flex-direction:column;gap:18px;"></div>
   </main>
 
+  <div id="editModalBg" class="modal-bg" hidden>
+    <form id="editItemForm" class="modal-box" role="dialog" aria-modal="true" aria-labelledby="editItemTitle">
+      <h2 id="editItemTitle">항목 수정</h2>
+      <input type="hidden" id="editItemId" />
+      <input id="editItemText" class="input" type="text" maxlength="140" required placeholder="항목 내용" />
+      <div class="modal-row">
+        <select id="editItemStage" class="select" aria-label="단계">
+          <option value="pre">출산 전</option>
+          <option value="bag">출산가방 · 제왕절개</option>
+          <option value="newborn">출생 직후 ~ 신생아</option>
+          <option value="admin">지원금 · 행정 · 휴가</option>
+        </select>
+        <input id="editItemDue" class="input" type="date" aria-label="기한" />
+      </div>
+      <textarea id="editItemMemo" maxlength="1000" placeholder="메모 (선택 · 비우면 메모가 지워집니다)"></textarea>
+      <div class="modal-actions">
+        <button id="editItemCancel" class="btn" type="button">취소</button>
+        <button class="btn primary" type="submit">저장</button>
+      </div>
+    </form>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite">
     <span id="toastText"></span>
     <button id="toastUndo" type="button" hidden>실행취소</button>
@@ -366,6 +413,7 @@
   <script>
     (() => {
       const KEY = "msrecord:kids-second-v1";
+      const DIRTY_KEY = "msrecord:kids-second-dirty";
       const THEME_KEY = "msrecord:theme";
       const STAGES = [
         { id: "pre", label: "① 출산 전 준비" },
@@ -392,6 +440,12 @@
       let stageFilter = "all";
       let saveTimer = null;
       let cloudReady = false;
+      let isDirty = false;
+      try { isDirty = localStorage.getItem(DIRTY_KEY) === "1"; } catch {}
+      function setDirty(v) {
+        isDirty = Boolean(v);
+        try { v ? localStorage.setItem(DIRTY_KEY, "1") : localStorage.removeItem(DIRTY_KEY); } catch {}
+      }
 
       function loadLocal() {
         try {
@@ -414,6 +468,7 @@
       }
       function persist() {
         saveLocal();
+        setDirty(true);
         const ch = window.RoomsDB && window.RoomsDB.kidsSecond;
         if (!ch || !ch.isConfigured()) return;
         if (cloudReady) setSync("saving");
@@ -421,6 +476,7 @@
         saveTimer = setTimeout(() => {
           ch.save(state).then(() => {
             cloudReady = true;
+            setDirty(false);
             setSync("live", "Firestore 실시간 동기화 중");
           }).catch((err) => {
             setSync("local", err && err.code === "permission-denied" ? "규칙 게시 전 — 로컬 저장 중" : "오프라인 — 로컬 저장 중");
@@ -491,7 +547,7 @@
                       </div>
                     </div>
                     <div class="check-acts">
-                      <button class="btn small" type="button" data-act="memo">메모</button>
+                      <button class="btn small" type="button" data-act="edit">수정</button>
                       <button class="btn small danger" type="button" data-act="delete">삭제</button>
                     </div>
                   </div>
@@ -516,9 +572,10 @@
         e.preventDefault();
         const title = $("#titleInput").value.trim().slice(0, 140);
         if (!title) return;
+        const stage = $("#stageInput").value;
         state.items.push({
           id: `ks-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          stage: $("#stageInput").value,
+          stage,
           title,
           due: $("#itemDueInput").value || "",
           memo: "",
@@ -527,6 +584,10 @@
         });
         $("#titleInput").value = "";
         $("#itemDueInput").value = "";
+        if (stageFilter !== "all" && stageFilter !== stage) {
+          stageFilter = stage;
+          document.querySelectorAll("#stageTabs .chip").forEach((c) => c.classList.toggle("on", c.dataset.stage === stage));
+        }
         persist();
         render();
         showToast("체크 항목을 추가했어요");
@@ -548,6 +609,41 @@
           render();
         }
       });
+      function openEditItem(it) {
+        $("#editItemId").value = it.id;
+        $("#editItemText").value = it.title || "";
+        $("#editItemStage").value = it.stage || "pre";
+        $("#editItemDue").value = it.due || "";
+        $("#editItemMemo").value = it.memo || "";
+        $("#editModalBg").hidden = false;
+        $("#editItemText").focus();
+      }
+      function closeEditItem() {
+        $("#editModalBg").hidden = true;
+      }
+      $("#editItemCancel").addEventListener("click", closeEditItem);
+      $("#editModalBg").addEventListener("click", (e) => {
+        if (e.target.id === "editModalBg") closeEditItem();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !$("#editModalBg").hidden) closeEditItem();
+      });
+      $("#editItemForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = $("#editItemId").value;
+        const it = state.items.find((x) => x.id === id);
+        if (it) {
+          it.title = $("#editItemText").value.trim().slice(0, 140) || it.title;
+          it.stage = $("#editItemStage").value || it.stage;
+          it.due = $("#editItemDue").value || "";
+          it.memo = $("#editItemMemo").value.trim().slice(0, 1000);
+          persist();
+          render();
+          showToast("항목을 수정했어요");
+        }
+        closeEditItem();
+      });
+
       $("#stagesWrap").addEventListener("click", (e) => {
         const btn = e.target.closest("[data-act]");
         if (!btn) return;
@@ -555,12 +651,8 @@
         const idx = state.items.findIndex((x) => x.id === id);
         if (idx === -1) return;
         const it = state.items[idx];
-        if (btn.dataset.act === "memo") {
-          const next = prompt("메모 입력 (비우면 삭제)", it.memo || "");
-          if (next === null) return;
-          it.memo = next.trim().slice(0, 1000);
-          persist();
-          render();
+        if (btn.dataset.act === "edit") {
+          openEditItem(it);
         } else if (btn.dataset.act === "delete") {
           state.items.splice(idx, 1);
           persist();
@@ -586,6 +678,12 @@
       $("#themeToggle").addEventListener("click", () => {
         applyTheme(document.documentElement.getAttribute("data-theme") === "night" ? "paper" : "night");
       });
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY && (e.newValue === "night" || e.newValue === "paper")) {
+          document.documentElement.setAttribute("data-theme", e.newValue);
+          $("#themeLabel").textContent = e.newValue === "night" ? "Night" : "Paper";
+        }
+      });
 
       const ch = window.RoomsDB && window.RoomsDB.kidsSecond;
       if (ch && ch.isConfigured()) {
@@ -597,7 +695,22 @@
               setSync("live", "Firestore 실시간 동기화 중");
             }
             if (!snap.exists) {
-              if (!snap.fromCache) persist();
+              // Important: do NOT auto-seed defaults here so initial migration isn't blocked!
+              return;
+            }
+            if (isDirty) {
+              const remoteItems = (snap.data && snap.data.items) || [];
+              const map = new Map();
+              for (const r of remoteItems) map.set(r.id, r);
+              for (const l of state.items) map.set(l.id, l);
+              state = {
+                dueDate: state.dueDate || (snap.data && snap.data.dueDate) || "",
+                items: Array.from(map.values())
+              };
+              saveLocal();
+              render();
+              showToast("로컬 변경 내용을 원격과 병합했어요");
+              persist();
               return;
             }
             if (snap.data && JSON.stringify(snap.data) !== JSON.stringify(state)) {

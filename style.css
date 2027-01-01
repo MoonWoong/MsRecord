@@ -171,9 +171,10 @@ html[data-theme="night"] .pill-dot {
   background: var(--paper-soft);
   color: var(--ink-muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 5px 14px;
+  min-height: 36px;
+  padding: 7px 16px;
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
@@ -190,6 +191,10 @@ html[data-theme="night"] .pill-dot {
   border-color: var(--ink);
 }
 
+.room-stage-wrap {
+  position: relative;
+}
+
 .room-viewport {
   position: relative;
   width: 100%;
@@ -198,7 +203,6 @@ html[data-theme="night"] .pill-dot {
   background: #f5efe6;
   overflow: hidden;
   box-shadow: var(--card-shadow);
-  touch-action: pan-y;
 }
 
 .room-nav-arrow {
@@ -1395,10 +1399,13 @@ body.theater-open {
   }
   .room-nav-arrow {
     width: 30px;
-    height: 42px;
+    height: 44px;
     font-size: 21px;
-    display: none;
+    border-radius: 10px;
+    background: rgba(34, 28, 24, 0.42);
   }
+  .room-nav-arrow.prev { left: 6px; }
+  .room-nav-arrow.next { right: 6px; }
   .room-canvas[data-room="kids"],
   .room-canvas[data-room="garage"] {
     min-width: 0;

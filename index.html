@@ -68,17 +68,19 @@
           <button type="button" class="room-tab-btn is-on" role="tab" data-room="main" aria-selected="true">내 방</button>
           <button type="button" class="room-tab-btn" role="tab" data-room="kids" aria-selected="false">아이방</button>
         </div>
-        <div class="room-viewport" id="roomViewport">
+        <div class="room-stage-wrap">
           <button type="button" class="room-nav-arrow prev" id="roomPrevBtn" aria-label="이전 방으로 이동" title="이전 방 (←)">‹</button>
           <button type="button" class="room-nav-arrow next" id="roomNextBtn" aria-label="다음 방으로 이동" title="다음 방 (→)">›</button>
-          <div class="room-canvas" id="roomCanvas">
-            <img
-              id="roomImage"
-              src="assets/room-bg.png"
-              alt="냉장고, 달력 할일목록, 러닝 벤치, 노래 부스, 동네 지도 보드가 놓인 편안한 방 일러스트"
-              class="room-image"
-            />
-            <div id="roomHotspots" class="room-hotspots"></div>
+          <div class="room-viewport" id="roomViewport">
+            <div class="room-canvas" id="roomCanvas">
+              <img
+                id="roomImage"
+                src="assets/room-bg.png"
+                alt="냉장고, 달력 할일목록, 러닝 벤치, 노래 부스, 동네 지도 보드가 놓인 편안한 방 일러스트"
+                class="room-image"
+              />
+              <div id="roomHotspots" class="room-hotspots"></div>
+            </div>
           </div>
         </div>
       </section>

@@ -1046,6 +1046,13 @@
         const cur = document.documentElement.getAttribute("data-theme") === "night" ? "night" : "paper";
         applyTheme(cur === "night" ? "paper" : "night");
       });
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY && (e.newValue === "night" || e.newValue === "paper")) {
+          document.documentElement.setAttribute("data-theme", e.newValue);
+          const label = $("#themeLabel");
+          if (label) label.textContent = e.newValue === "night" ? "Night" : "Paper";
+        }
+      });
       applyTheme(document.documentElement.getAttribute("data-theme") === "night" ? "night" : "paper");
 
       $("#backupRestoreBtn").addEventListener("click", () => {

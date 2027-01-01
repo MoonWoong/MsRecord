@@ -46,6 +46,13 @@
       localStorage.setItem(THEME_STORAGE_KEY, next);
       $("#themeLabel").textContent = next === "night" ? "Night" : "Paper";
     });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === THEME_STORAGE_KEY && (e.newValue === "night" || e.newValue === "paper")) {
+        document.documentElement.setAttribute("data-theme", e.newValue);
+        $("#themeLabel").textContent = e.newValue === "night" ? "Night" : "Paper";
+      }
+    });
   }
 
   const ROOM_ORDER = ["garage", "main", "kids"];
@@ -112,12 +119,17 @@
     return "main";
   }
 
-  function writeRoomToUrl(roomId) {
+  function writeRoomToUrl(roomId, usePush = true) {
     try {
       const url = new URL(window.location.href);
       if (roomId === "main") url.searchParams.delete("room");
       else url.searchParams.set("room", roomId);
-      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      const nextUrl = url.pathname + url.search + url.hash;
+      if (usePush && nextUrl !== window.location.pathname + window.location.search + window.location.hash) {
+        window.history.pushState({ room: roomId }, "", nextUrl);
+      } else {
+        window.history.replaceState({ room: roomId }, "", nextUrl);
+      }
     } catch {}
   }
 
@@ -144,6 +156,8 @@
     const ddaySection = $("#ddaySection");
 
     if (canvas) canvas.dataset.room = currentRoom;
+    const viewport = $("#roomViewport");
+    if (viewport) viewport.dataset.room = currentRoom;
     if (roomImg) {
       roomImg.src = cfg.image;
       roomImg.alt = cfg.alt;
@@ -244,12 +258,12 @@
     });
   }
 
-  function switchRoom(targetRoom, direction) {
+  function switchRoom(targetRoom, direction, usePush = true) {
     if (!ROOM_ORDER.includes(targetRoom) || targetRoom === currentRoom) return;
     const canvas = $("#roomCanvas");
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const outClass = direction === "prev" ? "is-switching-right" : "is-switching-left";
-    writeRoomToUrl(targetRoom);
+    writeRoomToUrl(targetRoom, usePush);
 
     if (!canvas || reduced) {
       renderRoom(targetRoom);
@@ -310,6 +324,8 @@
         sy = t.clientY;
       }, { passive: true });
       viewport.addEventListener("touchend", (e) => {
+        // Keep horizontal touch pan free on the wide main room when scrollable
+        if (currentRoom === "main" && viewport.scrollWidth > viewport.clientWidth + 4) return;
         const t = e.changedTouches && e.changedTouches[0];
         if (!t) return;
         const dx = t.clientX - sx;
@@ -319,6 +335,15 @@
         }
       }, { passive: true });
     }
+
+    window.addEventListener("popstate", () => {
+      const next = readRoomFromUrl();
+      if (next !== currentRoom) {
+        const curIdx = ROOM_ORDER.indexOf(currentRoom);
+        const nxtIdx = ROOM_ORDER.indexOf(next);
+        switchRoom(next, nxtIdx < curIdx ? "prev" : "next", false);
+      }
+    });
   }
 
   function openTheater(obj) {
@@ -840,8 +865,12 @@
     let target = new Date(y, mo, da);
 
     if (item.repeatYearly) {
-      target = new Date(today.getFullYear(), mo, da);
-      if (target < today) target = new Date(today.getFullYear() + 1, mo, da);
+      const yNow = today.getFullYear();
+      const clampDay = (yr) => Math.min(da, new Date(yr, mo + 1, 0).getDate());
+      target = new Date(yNow, mo, clampDay(yNow));
+      if (target < today) {
+        target = new Date(yNow + 1, mo, clampDay(yNow + 1));
+      }
       y = target.getFullYear();
     }
 
@@ -972,10 +1001,35 @@
     $("#ddayDeleteBtn").addEventListener("click", () => {
       const id = $("#ddayEditId").value;
       if (!id) return;
+      const idx = ddayItems.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+      const removed = ddayItems[idx];
       ddayItems = ddayItems.filter((x) => x.id !== id);
       saveDday();
       renderDdayBoard();
       closeDdayModal();
+      const badge = $("#ddaySyncBadge");
+      const prevTitle = badge ? badge.title : "";
+      if (badge) {
+        const undoBtn = document.createElement("button");
+        undoBtn.type = "button";
+        undoBtn.className = "dev-btn small";
+        undoBtn.textContent = "삭제 되돌리기";
+        undoBtn.id = "ddayUndoTmp";
+        const old = $("#ddayUndoTmp");
+        if (old) old.remove();
+        badge.parentNode.appendChild(undoBtn);
+        const timer = setTimeout(() => undoBtn.remove(), 6000);
+        undoBtn.addEventListener("click", () => {
+          clearTimeout(timer);
+          undoBtn.remove();
+          if (!ddayItems.some((x) => x.id === removed.id)) {
+            ddayItems.splice(Math.min(idx, ddayItems.length), 0, removed);
+            saveDday();
+            renderDdayBoard();
+          }
+        });
+      }
     });
     $("#ddayForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -983,6 +1037,10 @@
       const date = $("#ddayDate").value;
       if (!title || !date) return;
       const editId = $("#ddayEditId").value;
+      if (!editId && ddayItems.length >= 100) {
+        alert("D-Day는 최대 100개까지 등록할 수 있어요. 지난 항목을 정리해 주세요.");
+        return;
+      }
       const emoji = $("#ddayEmoji").value || "📅";
       const repeatYearly = $("#ddayRepeat").checked;
 

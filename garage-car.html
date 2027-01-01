@@ -188,8 +188,63 @@
       white-space: nowrap;
     }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-    .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+    .btn.small { padding: 6px 12px; min-height: 36px; font-size: 12.5px; border-radius: 9px; }
     .btn.danger { color: var(--bad); }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 16, 12, 0.52);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .modal-bg[hidden] { display: none; }
+    .modal-box {
+      width: min(440px, 100%);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-box h2 { margin: 0; font-size: 17px; }
+    .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .svc-last { font-size: 11px; color: var(--muted); font-family: "IBM Plex Mono", "Pretendard", monospace; }
+    .log-memo { font-size: 12.5px; color: var(--muted); margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--card);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .toast button {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
 
     .svc-grid {
       display: grid;
@@ -272,10 +327,10 @@
       <div class="profile-grid">
         <label class="field">애칭<input id="profNickname" class="input" type="text" maxlength="40" /></label>
         <label class="field">차종<input id="profModel" class="input" type="text" maxlength="80" /></label>
-        <label class="field">차량번호 (직접 입력)<input id="profPlate" class="input" type="text" maxlength="30" placeholder="예: 12가 3456" /></label>
+        <label class="field">차량번호 (이 기기 전용)<input id="profPlate" class="input" type="text" maxlength="30" placeholder="예: 12가 3456" /></label>
         <label class="field">최초 등록일<input id="profRegDate" class="input" type="date" /></label>
       </div>
-      <p class="privacy-hint">※ 공개 저장소 보호를 위해 차량번호·등록일 기본값은 비워 두었습니다. 입력하신 값은 이 기기(localStorage) 및 Firestore에만 저장됩니다.</p>
+      <p class="privacy-hint">※ 차량번호는 공용 DB에 전송하지 않고 이 기기(localStorage)에만 저장됩니다. 나머지 정비·주행 데이터는 무로그인 공용 Firestore DB에 저장되므로 민감한 개인정보는 입력하지 마세요.</p>
     </section>
 
     <section class="card">
@@ -312,6 +367,7 @@
         <input id="logCost" class="input" type="number" min="0" max="100000000" placeholder="비용 원 (선택)" />
         <button class="btn primary" type="submit">기록</button>
       </form>
+      <input id="logMemo" class="input" type="text" maxlength="1000" style="margin-top:8px;" placeholder="메모 (선택 · 예: 사용 오일, 정비소 이름)" />
       <div id="logList" class="log-list"></div>
     </section>
 
@@ -321,27 +377,62 @@
     </section>
   </main>
 
+  <div id="svcModalBg" class="modal-bg" hidden>
+    <form id="svcModalForm" class="modal-box" role="dialog" aria-modal="true" aria-labelledby="svcModalTitle">
+      <h2 id="svcModalTitle">교체 기록</h2>
+      <input type="hidden" id="svcModalId" />
+      <div class="modal-row">
+        <label class="field">교체일<input id="svcModalDate" class="input" type="date" required /></label>
+        <label class="field">주행거리 (km)<input id="svcModalKm" class="input" type="number" min="0" max="2000000" required /></label>
+      </div>
+      <label class="field">비용 (원, 선택)<input id="svcModalCost" class="input" type="number" min="0" max="100000000" placeholder="0" /></label>
+      <label class="field">메모 (선택)<input id="svcModalMemo" class="input" type="text" maxlength="1000" placeholder="예: 오일 종류, 정비소" /></label>
+      <label class="modal-check"><input id="svcModalSyncOdo" type="checkbox" checked /><span>현재 누적 주행거리도 이 값보다 크면 갱신</span></label>
+      <div class="modal-actions">
+        <button id="svcModalCancel" class="btn" type="button">취소</button>
+        <button class="btn primary" type="submit">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden>실행취소</button>
+  </div>
+
   <script src="firebase-config.js"></script>
   <script src="rooms-db.js"></script>
   <script>
     (() => {
       const KEY = "msrecord:garage-car-v1";
+      const PLATE_KEY = "msrecord:garage-plate-local";
+      const DIRTY_KEY = "msrecord:garage-car-dirty";
       const THEME_KEY = "msrecord:theme";
       const DEFAULT_SERVICES = [
-        { id: "engine-oil", name: "엔진오일 · 오일필터", intervalKm: 10000, intervalMonths: 12, lastKm: 0, lastDate: "" },
-        { id: "ac-filter", name: "에어컨 필터", intervalKm: 15000, intervalMonths: 12, lastKm: 0, lastDate: "" },
-        { id: "brake-oil", name: "브레이크 오일", intervalKm: 40000, intervalMonths: 36, lastKm: 0, lastDate: "" },
-        { id: "brake-pad", name: "브레이크 패드", intervalKm: 40000, intervalMonths: 0, lastKm: 0, lastDate: "" },
-        { id: "tire-rotate", name: "타이어 위치교환", intervalKm: 10000, intervalMonths: 12, lastKm: 0, lastDate: "" },
-        { id: "tire-replace", name: "타이어 교체", intervalKm: 50000, intervalMonths: 60, lastKm: 0, lastDate: "" },
-        { id: "wiper", name: "와이퍼 블레이드", intervalKm: 0, intervalMonths: 12, lastKm: 0, lastDate: "" },
-        { id: "battery", name: "배터리", intervalKm: 0, intervalMonths: 48, lastKm: 0, lastDate: "" }
+        { id: "engine-oil", name: "엔진오일 · 오일필터", intervalKm: 15000, intervalMonths: 18, lastKm: 0, lastDate: "" },
+        { id: "aircon-filter", name: "에어컨 필터", intervalKm: 10000, intervalMonths: 6, lastKm: 0, lastDate: "" },
+        { id: "tire-rotate", name: "타이어 위치교환", intervalKm: 10000, intervalMonths: 0, lastKm: 0, lastDate: "" },
+        { id: "wiper", name: "와이퍼 블레이드", intervalKm: 10000, intervalMonths: 12, lastKm: 0, lastDate: "" },
+        { id: "brake-pad", name: "브레이크 패드", intervalKm: 40000, intervalMonths: 48, lastKm: 0, lastDate: "" },
+        { id: "brake-oil", name: "브레이크 오일", intervalKm: 40000, intervalMonths: 24, lastKm: 0, lastDate: "" },
+        { id: "tire-replace", name: "타이어 교체", intervalKm: 50000, intervalMonths: 48, lastKm: 0, lastDate: "" },
+        { id: "battery", name: "배터리", intervalKm: 60000, intervalMonths: 36, lastKm: 0, lastDate: "" },
+        { id: "trans-oil", name: "미션오일", intervalKm: 80000, intervalMonths: 60, lastKm: 0, lastDate: "" },
+        { id: "inspection", name: "자동차 정기검사", intervalKm: 0, intervalMonths: 24, lastKm: 0, lastDate: "" }
       ];
       const $ = (s) => document.querySelector(s);
 
       let state = loadLocal();
+      let localPlate = "";
+      try { localPlate = localStorage.getItem(PLATE_KEY) || ""; } catch {}
       let saveTimer = null;
       let cloudReady = false;
+      let isDirty = false;
+      try { isDirty = localStorage.getItem(DIRTY_KEY) === "1"; } catch {}
+      function setDirty(v) {
+        isDirty = Boolean(v);
+        try { v ? localStorage.setItem(DIRTY_KEY, "1") : localStorage.removeItem(DIRTY_KEY); } catch {}
+      }
 
       function loadLocal() {
         try {
@@ -374,20 +465,43 @@
         const top = $("#syncTopLabel");
         if (top) top.textContent = txt;
       }
-      function persist() {
+      function showToast(msg, onUndo) {
+        const el = $("#toast");
+        $("#toastText").textContent = msg;
+        const btn = $("#toastUndo");
+        clearTimeout(showToast._t);
+        if (onUndo) {
+          btn.hidden = false;
+          btn.onclick = () => { el.classList.remove("show"); clearTimeout(showToast._t); onUndo(); };
+        } else {
+          btn.hidden = true;
+          btn.onclick = null;
+        }
+        el.classList.add("show");
+        showToast._t = setTimeout(() => el.classList.remove("show"), onUndo ? 5500 : 2000);
+      }
+
+      function persist(delayMs = 200) {
         saveLocal();
+        setDirty(true);
         const ch = window.RoomsDB && window.RoomsDB.garageCar;
         if (!ch || !ch.isConfigured()) return;
         if (cloudReady) setSync("saving");
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
-          ch.save(state).then(() => {
+          // Never upload license plate to shared public-readable Firestore DB
+          const safePayload = {
+            ...state,
+            profile: { ...state.profile, plate: "" }
+          };
+          ch.save(safePayload).then(() => {
             cloudReady = true;
+            setDirty(false);
             setSync("live", "Firestore 실시간 동기화 중");
           }).catch((err) => {
             setSync("local", err && err.code === "permission-denied" ? "규칙 게시 전 — 로컬 저장 중" : "오프라인 — 로컬 저장 중");
           });
-        }, 200);
+        }, delayMs);
       }
 
       function esc(s) {
@@ -401,14 +515,16 @@
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || "");
         if (!m) return null;
         const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-        return Math.max(0, (now.getFullYear() - then.getFullYear()) * 12 + (now.getMonth() - then.getMonth()));
+        const diffDays = (today - then) / 86400000;
+        return Math.max(0, Math.floor(diffDays / 30.4375));
       }
 
       function render() {
         $("#profNickname").value = state.profile.nickname || "";
         $("#profModel").value = state.profile.model || "";
-        $("#profPlate").value = state.profile.plate || "";
+        $("#profPlate").value = localPlate || state.profile.plate || "";
         $("#profRegDate").value = state.profile.regDate || "";
         $("#odoText").textContent = `${(state.odometerKm || 0).toLocaleString()} km`;
         if (!$("#recallMemo").matches(":focus")) $("#recallMemo").value = state.recallMemo || "";
@@ -438,6 +554,9 @@
           else if (ratio >= 0.8) cls = "warn";
           const pct = Math.min(100, Math.round(ratio * 100));
           const cycle = [s.intervalKm ? `${s.intervalKm.toLocaleString()}km` : "", s.intervalMonths ? `${s.intervalMonths}개월` : ""].filter(Boolean).join(" / ");
+          const lastInfo = (s.lastKm || s.lastDate)
+            ? `최근: ${[s.lastKm ? `${s.lastKm.toLocaleString()}km` : "", s.lastDate || ""].filter(Boolean).join(" · ")}`
+            : "최근 교체 기록 없음";
           return `
             <div class="svc-card" data-svc="${esc(s.id)}">
               <div class="svc-top">
@@ -445,6 +564,7 @@
                 <span class="svc-status ${cls}">${esc(statusTxt)}</span>
               </div>
               <div class="bar"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+              <div class="svc-last">${esc(lastInfo)}</div>
               <div class="svc-meta">
                 <span>주기: ${esc(cycle)}</span>
                 <button class="btn small" type="button" data-reset-svc="${esc(s.id)}">교체 기록</button>
@@ -459,58 +579,101 @@
             <div class="log-main">
               <div class="log-title">[${esc(l.type)}] ${esc(l.title)}</div>
               <div class="log-meta">${esc(l.date)}${l.km ? ` · ${l.km.toLocaleString()}km` : ""}${l.cost ? ` · ${l.cost.toLocaleString()}원` : ""}</div>
+              ${l.memo ? `<div class="log-memo">${esc(l.memo)}</div>` : ""}
             </div>
             <button class="btn small danger" type="button" data-del-log="${esc(l.id)}">삭제</button>
           </div>
         `).join("") : `<div style="font-size:13px;color:var(--muted);padding:12px 2px;">아직 등록된 이력이 없어요.</div>`;
       }
 
-      ["profNickname", "profModel", "profPlate", "profRegDate"].forEach((id) => {
+      ["profNickname", "profModel", "profRegDate"].forEach((id) => {
         $("#" + id).addEventListener("change", () => {
           state.profile = {
             nickname: $("#profNickname").value.trim().slice(0, 40) || "세붕이",
             model: $("#profModel").value.trim().slice(0, 80) || "현대 아반떼 CN7 가솔린",
-            plate: $("#profPlate").value.trim().slice(0, 30),
+            plate: "",
             regDate: $("#profRegDate").value || ""
           };
           persist();
         });
       });
+      $("#profPlate").addEventListener("change", () => {
+        localPlate = $("#profPlate").value.trim().slice(0, 30);
+        try { localPlate ? localStorage.setItem(PLATE_KEY, localPlate) : localStorage.removeItem(PLATE_KEY); } catch {}
+        showToast("차량번호를 이 기기에만 저장했어요");
+      });
 
       $("#odoForm").addEventListener("submit", (e) => {
         e.preventDefault();
+        const prevOdo = state.odometerKm || 0;
         const val = Math.max(0, Math.min(2000000, Math.round(Number($("#odoInput").value) || 0)));
         state.odometerKm = val;
         $("#odoInput").value = "";
         persist();
         render();
+        showToast(`주행거리 ${val.toLocaleString()}km 갱신`, () => {
+          state.odometerKm = prevOdo;
+          persist();
+          render();
+        });
+      });
+
+      function openSvcModal(s) {
+        $("#svcModalId").value = s.id;
+        $("#svcModalTitle").textContent = `${s.name} 교체 기록`;
+        $("#svcModalDate").value = todayIso();
+        $("#svcModalKm").value = String(state.odometerKm || 0);
+        $("#svcModalCost").value = "";
+        $("#svcModalMemo").value = "";
+        $("#svcModalSyncOdo").checked = true;
+        $("#svcModalBg").hidden = false;
+        $("#svcModalKm").focus();
+      }
+      function closeSvcModal() {
+        $("#svcModalBg").hidden = true;
+      }
+      $("#svcModalCancel").addEventListener("click", closeSvcModal);
+      $("#svcModalBg").addEventListener("click", (e) => {
+        if (e.target.id === "svcModalBg") closeSvcModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !$("#svcModalBg").hidden) closeSvcModal();
+      });
+      $("#svcModalForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = $("#svcModalId").value;
+        const s = state.services.find((x) => x.id === id);
+        if (!s) return;
+        const km = Math.max(0, Math.min(2000000, Math.round(Number($("#svcModalKm").value) || 0)));
+        const date = $("#svcModalDate").value || todayIso();
+        const cost = Math.max(0, Math.min(100000000, Math.round(Number($("#svcModalCost").value) || 0)));
+        const memo = $("#svcModalMemo").value.trim().slice(0, 1000);
+        s.lastKm = km;
+        s.lastDate = date;
+        if ($("#svcModalSyncOdo").checked && km > state.odometerKm) {
+          state.odometerKm = km;
+        }
+        state.logs.unshift({
+          id: `lg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          date,
+          type: "정비",
+          title: `${s.name} 교체`,
+          km,
+          cost,
+          memo,
+          createdAt: Date.now()
+        });
+        closeSvcModal();
+        persist();
+        render();
+        showToast(`${s.name} 교체 기록을 저장했어요`);
       });
 
       $("#svcGrid").addEventListener("click", (e) => {
         const btn = e.target.closest("[data-reset-svc]");
         if (!btn) return;
         const s = state.services.find((x) => x.id === btn.dataset.resetSvc);
-        if (!s) return;
-        const kmStr = prompt(`${s.name} 교체 시 주행거리(km)`, String(state.odometerKm || 0));
-        if (kmStr === null) return;
-        const km = Math.max(0, Math.round(Number(kmStr) || 0));
-        const dStr = prompt("교체일 (YYYY-MM-DD)", todayIso());
-        if (dStr === null) return;
-        s.lastKm = km;
-        s.lastDate = /^\d{4}-\d{2}-\d{2}$/.test(dStr.trim()) ? dStr.trim() : todayIso();
-        if (km > state.odometerKm) state.odometerKm = km;
-        state.logs.unshift({
-          id: `lg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          date: s.lastDate,
-          type: "정비",
-          title: `${s.name} 교체`,
-          km,
-          cost: 0,
-          memo: "",
-          createdAt: Date.now()
-        });
-        persist();
-        render();
+        if (s) openSvcModal(s);
       });
 
       $("#logDate").value = todayIso();
@@ -519,6 +682,7 @@
         const title = $("#logTitle").value.trim().slice(0, 120);
         if (!title) return;
         const km = Math.max(0, Math.round(Number($("#logKm").value) || 0));
+        const memo = $("#logMemo").value.trim().slice(0, 1000);
         state.logs.unshift({
           id: `lg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           date: $("#logDate").value || todayIso(),
@@ -526,28 +690,45 @@
           title,
           km,
           cost: Math.max(0, Math.round(Number($("#logCost").value) || 0)),
-          memo: "",
+          memo,
           createdAt: Date.now()
         });
         if (km > state.odometerKm) state.odometerKm = km;
         $("#logTitle").value = "";
         $("#logKm").value = "";
         $("#logCost").value = "";
+        $("#logMemo").value = "";
         persist();
         render();
+        showToast("이력을 기록했어요");
       });
 
       $("#logList").addEventListener("click", (e) => {
         const btn = e.target.closest("[data-del-log]");
         if (!btn) return;
-        state.logs = state.logs.filter((x) => x.id !== btn.dataset.delLog);
+        const idx = state.logs.findIndex((x) => x.id === btn.dataset.delLog);
+        if (idx === -1) return;
+        const removed = state.logs[idx];
+        state.logs.splice(idx, 1);
         persist();
         render();
+        showToast("이력을 삭제했어요", () => {
+          if (!state.logs.some((x) => x.id === removed.id)) {
+            state.logs.splice(Math.min(idx, state.logs.length), 0, removed);
+            persist();
+            render();
+            showToast("복원했어요");
+          }
+        });
       });
 
       $("#recallMemo").addEventListener("input", () => {
         state.recallMemo = $("#recallMemo").value.slice(0, 5000);
-        persist();
+        persist(900);
+      });
+      $("#recallMemo").addEventListener("blur", () => {
+        state.recallMemo = $("#recallMemo").value.slice(0, 5000);
+        persist(50);
       });
 
       function applyTheme(t) {
@@ -560,6 +741,12 @@
       $("#themeToggle").addEventListener("click", () => {
         applyTheme(document.documentElement.getAttribute("data-theme") === "night" ? "paper" : "night");
       });
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY && (e.newValue === "night" || e.newValue === "paper")) {
+          document.documentElement.setAttribute("data-theme", e.newValue);
+          $("#themeLabel").textContent = e.newValue === "night" ? "Night" : "Paper";
+        }
+      });
 
       const ch = window.RoomsDB && window.RoomsDB.garageCar;
       if (ch && ch.isConfigured()) {
@@ -571,11 +758,15 @@
               setSync("live", "Firestore 실시간 동기화 중");
             }
             if (!snap.exists) {
-              if (!snap.fromCache) persist();
+              // Important: do NOT auto-seed defaults here so initial migration isn't blocked!
               return;
             }
-            if (snap.data && JSON.stringify(snap.data) !== JSON.stringify(state)) {
-              state = snap.data;
+            if (isDirty) {
+              showToast("로컬 변경 내용이 있어 원격 덮어쓰기를 보류했어요");
+              return;
+            }
+            if (snap.data && JSON.stringify({ ...snap.data, profile: { ...snap.data.profile, plate: "" } }) !== JSON.stringify({ ...state, profile: { ...state.profile, plate: "" } })) {
+              state = { ...snap.data, profile: { ...snap.data.profile, plate: "" } };
               saveLocal();
               render();
             }

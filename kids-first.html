@@ -180,7 +180,7 @@
       color: var(--accent-ink);
     }
     .btn.danger { color: var(--warn); }
-    .btn.small { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+    .btn.small { padding: 6px 12px; min-height: 36px; font-size: 12.5px; border-radius: 9px; }
 
     .filter-row {
       display: flex;
@@ -219,8 +219,8 @@
       gap: 6px;
       box-shadow: var(--shadow);
     }
-    .item.is-done { opacity: 0.6; }
-    .item.is-done .item-title { text-decoration: line-through; }
+    .item.is-done { background: var(--soft); }
+    .item.is-done .item-title { text-decoration: line-through; color: var(--muted); }
     .item-top {
       display: flex;
       align-items: center;
@@ -306,7 +306,7 @@
     <header class="head">
       <div>
         <h1>첫째 육아노트</h1>
-        <p>28개월 첫째(2026-12 기준) 병원 · 어린이집 · 성장 · 준비물 일정을 다가오는 순으로 관리하세요.</p>
+        <p>첫째 병원 · 어린이집 · 성장 · 준비물 일정을 다가오는 순으로 관리하세요.</p>
       </div>
       <div class="head-tools">
         <span class="pill">남음 <b id="statOpen">0</b></span>
@@ -361,6 +361,7 @@
   <script>
     (() => {
       const KEY = "msrecord:kids-first-v1";
+      const DIRTY_KEY = "msrecord:kids-first-dirty";
       const THEME_KEY = "msrecord:theme";
       const CAT_ICONS = { "병원": "🏥", "어린이집": "🎒", "성장": "📏", "준비물": "🧸", "기타": "📝" };
       const $ = (s) => document.querySelector(s);
@@ -370,6 +371,12 @@
       let showDone = false;
       let saveTimer = null;
       let cloudReady = false;
+      let isDirty = false;
+      try { isDirty = localStorage.getItem(DIRTY_KEY) === "1"; } catch {}
+      function setDirty(v) {
+        isDirty = Boolean(v);
+        try { v ? localStorage.setItem(DIRTY_KEY, "1") : localStorage.removeItem(DIRTY_KEY); } catch {}
+      }
 
       function loadLocal() {
         try {
@@ -390,6 +397,7 @@
       }
       function persist() {
         saveLocal();
+        setDirty(true);
         const ch = window.RoomsDB && window.RoomsDB.kidsFirst;
         if (!ch || !ch.isConfigured()) return;
         if (cloudReady) setSync("saving");
@@ -397,6 +405,7 @@
         saveTimer = setTimeout(() => {
           ch.save({ items }).then(() => {
             cloudReady = true;
+            setDirty(false);
             setSync("live", "Firestore 실시간 동기화 중");
           }).catch((err) => {
             setSync("local", err && err.code === "permission-denied" ? "규칙 게시 전 — 로컬 저장 중" : "오프라인 — 로컬 저장 중");
@@ -575,6 +584,19 @@
       $("#themeToggle").addEventListener("click", () => {
         applyTheme(document.documentElement.getAttribute("data-theme") === "night" ? "paper" : "night");
       });
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY && (e.newValue === "night" || e.newValue === "paper")) {
+          document.documentElement.setAttribute("data-theme", e.newValue);
+          $("#themeLabel").textContent = e.newValue === "night" ? "Night" : "Paper";
+        }
+      });
+
+      function mergeById(localList, remoteList) {
+        const map = new Map();
+        for (const r of remoteList) map.set(r.id, r);
+        for (const l of localList) map.set(l.id, l);
+        return Array.from(map.values());
+      }
 
       const ch = window.RoomsDB && window.RoomsDB.kidsFirst;
       if (ch && ch.isConfigured()) {
@@ -586,10 +608,18 @@
               setSync("live", "Firestore 실시간 동기화 중");
             }
             if (!snap.exists) {
-              if (!snap.fromCache && items.length > 0) persist();
+              // Do not auto-create empty doc before initial migration/edit
               return;
             }
             const remote = (snap.data && snap.data.items) || [];
+            if (isDirty) {
+              items = mergeById(items, remote);
+              saveLocal();
+              render();
+              showToast("로컬 변경 내용을 원격과 병합했어요");
+              persist();
+              return;
+            }
             if (JSON.stringify(remote) !== JSON.stringify(items)) {
               items = remote;
               saveLocal();
