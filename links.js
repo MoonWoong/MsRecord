@@ -1,15 +1,15 @@
 /**
  * M's Record — 방 오브젝트 설정
  *
- * 방 화면의 포인트를 누르면 영화관 모드 프레임으로 열리는 5개 핵심 공간입니다.
+ * 방 화면의 포인트를 누르면 영화관 모드 프레임으로 열리는 6개 핵심 공간입니다.
  * - Kitchen (CookMaster), Running (PaceMaster), Vocal (VocalMaster), Local (CourseMaster)는
  *   각각 독립 배포된 외부 사이트가 연결돼 있습니다.
- * - To-Do (todo.html)는 같은 사이트 안의 자체 페이지입니다.
+ * - To-Do (todo.html), Budget (subscriptions.html)는 같은 사이트 안의 자체 페이지입니다.
  *
  * 도메인에 따른 자동 링크 전환
- * - 이 페이지가 *.vercel.app 으로 열리면 → 외부 앱 4곳 모두 각 앱의 Vercel 주소로 연결합니다.
- * - *.netlify.app 으로 열리면 → 외부 앱 4곳 모두 각 앱의 Netlify 주소로 연결합니다.
- * - 그 밖의 호스트(localhost, 127.0.0.1, 미리보기 등)에서는 Netlify 주소를 기본값으로 씁니다.
+ * - *.netlify.app 으로 열리면 → 외부 앱 4곳을 각 앱의 Netlify 주소로 연결합니다.
+ * - 그 밖의 호스트(vercel.app, localhost, 127.0.0.1, 미리보기 등)에서는 Vercel 주소를 기본값으로 씁니다.
+ *   (2027-01-27 Netlify 크레딧 리셋 전까지 Vercel 단일 운영)
  */
 (function () {
   const APP_URLS = {
@@ -30,8 +30,8 @@
   };
 
   const host = (window.location && window.location.hostname ? window.location.hostname : "").toLowerCase();
-  const isVercel = host === "vercel.app" || host.endsWith(".vercel.app");
-  const usingVercel = isVercel;
+  const isNetlify = host === "netlify.app" || host.endsWith(".netlify.app");
+  const usingVercel = !isNetlify;
   const urls = usingVercel ? APP_URLS.vercel : APP_URLS.netlify;
   window.MSRECORD_LINK_TARGET = usingVercel ? "vercel" : "netlify";
 

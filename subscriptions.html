@@ -309,6 +309,7 @@
     .sub-memo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sub-memo.is-empty { visibility: hidden; }
     .sub-review-slot { min-height: 22px; display: flex; align-items: center; }
+    .sub-review-hint { font-size: 11px; color: var(--muted); opacity: 0.78; }
     .review-chip {
       display: inline-flex;
       align-items: center;
@@ -712,7 +713,11 @@
           const list = byDay[selectedDay];
           const sum = list.reduce((a, b) => a + (Number(b.amount) || 0), 0);
           detail.innerHTML = `<b>${y}년 ${m0 + 1}월 ${selectedDay}일 결제 (${list.length}건 · ${fmtWon(sum)})</b>: ` +
-            list.map((it) => `${esc(it.name)} ${(Number(it.amount) || 0) === 0 ? "무료" : fmtWon(it.amount)}`).join(" · ");
+            list.map((it) => {
+              const rawDay = Number(it.billingDay) || 1;
+              const clampedNote = rawDay > daysInMonth ? ` <span style="color:var(--muted);">(말일 보정: 매월 ${rawDay}일)</span>` : "";
+              return `${esc(it.name)} ${(Number(it.amount) || 0) === 0 ? "무료" : fmtWon(it.amount)}${clampedNote}`;
+            }).join(" · ");
           detail.hidden = false;
         } else if (selectedDay) {
           detail.textContent = `${y}년 ${m0 + 1}월 ${selectedDay}일에는 예정된 결제가 없어요.`;
@@ -781,7 +786,9 @@
                 <span class="sub-memo${it.memo ? "" : " is-empty"}" title="${esc(it.memo || "")}">${it.memo ? esc(it.memo) : "—"}</span>
               </div>
               <div class="sub-review-slot">
-                ${it.reviewDate ? `<span class="review-chip${reviewUrgent ? " is-urgent" : ""}">${esc(reviewLabel)}</span>` : ""}
+                ${it.reviewDate
+                  ? `<span class="review-chip${reviewUrgent ? " is-urgent" : ""}">${esc(reviewLabel)}</span>`
+                  : (amt === 0 ? `<span class="sub-review-hint" title="해지 검토일을 입력하면 D-Day 보드에 자동 등록됩니다">무료체험 종료일 → 검토일 추가 가능</span>` : "")}
               </div>
               <div class="sub-foot">
                 <button class="btn small" type="button" data-act="toggle">${it.active === false ? "재개" : "일시중지"}</button>
@@ -841,7 +848,13 @@
       $("#cancelBtn").addEventListener("click", closeModal);
       $("#subCycle").addEventListener("change", syncCycleUi);
       $("#modalBg").addEventListener("click", (e) => { if (e.target.id === "modalBg") closeModal(); });
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modalBg").hidden) closeModal(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !$("#modalBg").hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeModal();
+        }
+      });
 
       $("#deleteBtn").addEventListener("click", () => {
         const id = $("#subId").value;

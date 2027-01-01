@@ -386,14 +386,19 @@
       if (fallback) fallback.hidden = true;
       loader.classList.remove("is-timeout");
       loader.classList.add("is-done");
-      // Allow ESC inside same-origin subpages (kids, garage, todo, subscriptions) to close theater
+      // Allow ESC inside same-origin subpages to close theater ONLY when no inner modal is open
       try {
         const fw = frame.contentWindow;
         if (fw && fw.document) {
           fw.addEventListener("keydown", (ev) => {
-            if (ev.key === "Escape" && !ev.defaultPrevented && !backdrop.hidden) {
-              closeTheater();
-            }
+            if (ev.key !== "Escape" || ev.defaultPrevented || backdrop.hidden) return;
+            try {
+              const hasInnerModal = Boolean(
+                fw.document.querySelector(".modal-bg:not([hidden]), #modalBg:not([hidden]), #editBg:not([hidden]), #editModalBg:not([hidden]), #svcModalBg:not([hidden])")
+              );
+              if (hasInnerModal) return;
+            } catch {}
+            closeTheater();
           });
         }
       } catch {}

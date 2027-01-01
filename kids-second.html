@@ -638,7 +638,11 @@
         if (e.target.id === "editModalBg") closeEditItem();
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !$("#editModalBg").hidden) closeEditItem();
+        if (e.key === "Escape" && !$("#editModalBg").hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeEditItem();
+        }
       });
       $("#editItemForm").addEventListener("submit", (e) => {
         e.preventDefault();

@@ -640,7 +640,11 @@
         if (e.target.id === "svcModalBg") closeSvcModal();
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !$("#svcModalBg").hidden) closeSvcModal();
+        if (e.key === "Escape" && !$("#svcModalBg").hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeSvcModal();
+        }
       });
       $("#svcModalForm").addEventListener("submit", (e) => {
         e.preventDefault();
