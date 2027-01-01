@@ -69,7 +69,7 @@
           title: "첫째 육아노트 (일정관리)",
           description: "28개월 첫째 병원·어린이집·성장·준비물 일정을 D-day 순으로 관리합니다.",
           url: "kids-first.html",
-          image: "assets/rooms/kids-room.jpg",
+          image: "assets/rooms/kids-first-thumb.jpg",
           color: "#5e8a6e",
           hotspot: { left: 6, top: 26, width: 37, height: 64, pinX: 48, pinY: 42 }
         },
@@ -78,9 +78,9 @@
           shortLabel: "둘째 준비",
           category: "Baby Prep",
           title: "둘째 육아노트 (출산 준비)",
-          description: "2027년 1월 출생 예정일 D-day와 출산 전·가방·신생아·지원금 단계별 체크리스트.",
+          description: "출생 예정일 D-day와 출산 전·가방·신생아·지원금 단계별 체크리스트.",
           url: "kids-second.html",
-          image: "assets/rooms/kids-room.jpg",
+          image: "assets/rooms/kids-second-thumb.jpg",
           color: "#c47a67",
           hotspot: { left: 49, top: 41, width: 41, height: 48, pinX: 38, pinY: 40 }
         }
@@ -438,6 +438,8 @@
   let devNotes = [];
   let devKind = "prompt";
   let devFilter = "active";
+  let devAuthor = "all";
+  let devSearch = "";
   let dbConnected = false;
   let dbUnsubscribe = null;
   let dbStatusText = "DB 연결 확인 중…";
@@ -533,6 +535,63 @@
     const badge = $("#devMemoCount");
     badge.textContent = String(count);
     badge.hidden = count === 0;
+    const glanceDev = $("#glanceDevVal");
+    if (glanceDev) glanceDev.textContent = `${count}건`;
+  }
+
+  function updateTodayGlance() {
+    // 1. To-Do remaining count from localStorage (updated live when todo board syncs)
+    const todoEl = $("#glanceTodoVal");
+    if (todoEl) {
+      let todoOpen = null;
+      try {
+        const raw = JSON.parse(localStorage.getItem("msrecord:todo-notes-v1") || "null");
+        if (Array.isArray(raw)) todoOpen = raw.filter((n) => n && !n.done).length;
+      } catch {}
+      todoEl.textContent = todoOpen === null ? "열기" : `${todoOpen}건`;
+    }
+    // 2. Nearest upcoming D-Day
+    const ddayEl = $("#glanceDdayVal");
+    if (ddayEl) {
+      const upcoming = ddayItems
+        .map((item) => ({ item, meta: computeDdayMeta(item) }))
+        .filter((x) => x.meta.diff >= 0 && x.meta.diff < 99999)
+        .sort((a, b) => a.meta.diff - b.meta.diff)[0];
+      ddayEl.textContent = upcoming
+        ? `${upcoming.meta.label} · ${upcoming.item.title.slice(0, 10)}`
+        : (ddayItems.length ? "등록됨" : "없음");
+    }
+    // 3. Dev memo count
+    const devEl = $("#glanceDevVal");
+    if (devEl) devEl.textContent = `${devNotes.filter((n) => !n.done).length}건`;
+  }
+
+  function initTodayGlance() {
+    const todoBtn = $("#glanceTodoBtn");
+    if (todoBtn) {
+      todoBtn.addEventListener("click", () => {
+        const todoObj = (Array.isArray(window.ROOM_OBJECTS) ? window.ROOM_OBJECTS : []).find((o) => o && o.id === "todo");
+        if (todoObj) openTheater(todoObj);
+        else window.location.href = "todo.html";
+      });
+    }
+    const ddayBtn = $("#glanceDdayBtn");
+    if (ddayBtn) {
+      ddayBtn.addEventListener("click", () => {
+        if (currentRoom !== "main") switchRoom("main", "prev");
+        requestAnimationFrame(() => {
+          const sec = $("#ddaySection");
+          if (sec) sec.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+    }
+    const devBtn = $("#glanceDevBtn");
+    if (devBtn) devBtn.addEventListener("click", openDevMemo);
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "msrecord:todo-notes-v1" || e.key === DDAY_KEY) updateTodayGlance();
+    });
+    updateTodayGlance();
   }
 
   function setDevKind(kind) {
@@ -554,10 +613,20 @@
 
   function renderDevNotes() {
     const listEl = $("#devNoteList");
+    const q = devSearch.trim().toLowerCase();
     const filtered = devNotes.filter((n) => {
-      if (devFilter === "active") return !n.done;
-      if (devFilter === "done") return Boolean(n.done);
-      return !n.done && n.kind === devFilter;
+      if (devFilter === "active" && n.done) return false;
+      if (devFilter === "done" && !n.done) return false;
+      if (devFilter !== "active" && devFilter !== "done" && (n.done || n.kind !== devFilter)) return false;
+
+      if (devAuthor === "anti" && !/\(Anti\)|^anti_/i.test(`${n.title || ""} ${n.id || ""}`)) return false;
+      if (devAuthor === "dambaek" && !/\(담백\)|^dambaek_/i.test(`${n.title || ""} ${n.id || ""}`)) return false;
+
+      if (q) {
+        const hay = `${n.title || ""} ${n.body || ""} ${n.project || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
 
     if (!filtered.length) {
@@ -660,6 +729,24 @@
         renderDevNotes();
       });
     });
+
+    document.querySelectorAll(".dev-author-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        devAuthor = btn.dataset.author;
+        document.querySelectorAll(".dev-author-btn").forEach((b) => {
+          b.classList.toggle("is-on", b === btn);
+        });
+        renderDevNotes();
+      });
+    });
+
+    const devSearchEl = $("#devNoteSearch");
+    if (devSearchEl) {
+      devSearchEl.addEventListener("input", (e) => {
+        devSearch = e.target.value || "";
+        renderDevNotes();
+      });
+    }
 
     $("#devNoteCancelEdit").addEventListener("click", resetDevForm);
 
@@ -894,6 +981,7 @@
       `;
       const btn = $("#ddayEmptyAddBtn");
       if (btn) btn.addEventListener("click", () => openDdayModal(null));
+      updateTodayGlance();
       return;
     }
 
@@ -920,6 +1008,7 @@
         </span>
       </button>
     `).join("");
+    updateTodayGlance();
   }
 
   function renderDdayColorPicker() {
@@ -1106,6 +1195,7 @@
   initTheme();
   initRoomSwitcher();
   initDdayBoard();
+  initTodayGlance();
   initTheater();
   initDevMemo();
 })();

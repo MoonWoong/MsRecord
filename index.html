@@ -61,6 +61,25 @@
     </div>
 
     <main class="notebook">
+      <!-- Today Glance Summary Bar -->
+      <div class="today-glance" aria-label="오늘 한눈에 요약">
+        <button type="button" class="glance-pill" id="glanceTodoBtn" title="할 일 스티커 보드 열기">
+          <span class="glance-ico" aria-hidden="true">📝</span>
+          <span class="glance-label">To-Do</span>
+          <b id="glanceTodoVal">-</b>
+        </button>
+        <button type="button" class="glance-pill" id="glanceDdayBtn" title="D-Day 보드로 이동">
+          <span class="glance-ico" aria-hidden="true">📅</span>
+          <span class="glance-label">D-Day</span>
+          <b id="glanceDdayVal">없음</b>
+        </button>
+        <button type="button" class="glance-pill" id="glanceDevBtn" title="개발자 메모 열기">
+          <span class="glance-ico" aria-hidden="true">🛠️</span>
+          <span class="glance-label">개발자 메모</span>
+          <b id="glanceDevVal">0</b>
+        </button>
+      </div>
+
       <!-- Interactive Wide Cozy Room (Main Hero with Multi-Room Switcher) -->
       <section class="room-stage-section" aria-label="내 방 인터랙티브 지도">
         <div class="room-switcher-bar" role="tablist" aria-label="방 이동">
@@ -208,7 +227,13 @@
           <button type="button" class="dev-filter-btn" data-filter="fix">수정</button>
           <button type="button" class="dev-filter-btn" data-filter="done">완료됨</button>
         </div>
+        <div class="dev-author-filters" role="group" aria-label="작성자 필터">
+          <button type="button" class="dev-author-btn is-on" data-author="all">전체</button>
+          <button type="button" class="dev-author-btn" data-author="anti">Anti</button>
+          <button type="button" class="dev-author-btn" data-author="dambaek">담백</button>
+        </div>
       </div>
+      <input id="devNoteSearch" class="dev-input dev-search-input" type="search" placeholder="메모 제목·본문·프로젝트 키워드 검색..." autocomplete="off" />
 
       <div id="devNoteList" class="dev-note-list"></div>
 
