@@ -12,6 +12,9 @@ const HOST = '0.0.0.0';
 const PUBLIC_FILES = new Set([
   '/index.html',
   '/todo.html',
+  '/kids-first.html',
+  '/kids-second.html',
+  '/garage-car.html',
   '/style.css',
   '/app.js',
   '/links.js',
@@ -20,6 +23,7 @@ const PUBLIC_FILES = new Set([
   '/firebase-notes.js',
   '/todo-db.js',
   '/dday-db.js',
+  '/rooms-db.js',
   '/firebase-applet-config.json'
 ]);
 

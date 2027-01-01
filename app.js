@@ -48,15 +48,121 @@
     });
   }
 
-  function renderRoom() {
-    const objects = Array.isArray(window.ROOM_OBJECTS) ? window.ROOM_OBJECTS : [];
+  const ROOM_ORDER = ["garage", "main", "kids"];
+  const EXTRA_ROOMS = {
+    kids: {
+      heading: "Kids Room",
+      image: "assets/rooms/kids-room.jpg",
+      alt: "왼쪽 첫째 책상·코르크보드·책장과 오른쪽 둘째 아기침대·흔들의자가 놓인 따뜻한 아이방 일러스트",
+      objects: [
+        {
+          id: "kids-first",
+          shortLabel: "첫째 노트",
+          category: "Toddler",
+          title: "첫째 육아노트 (일정관리)",
+          description: "28개월 첫째 병원·어린이집·성장·준비물 일정을 D-day 순으로 관리합니다.",
+          url: "kids-first.html",
+          image: "assets/rooms/kids-room.jpg",
+          color: "#5e8a6e",
+          hotspot: { left: 6, top: 26, width: 37, height: 64, pinX: 48, pinY: 42 }
+        },
+        {
+          id: "kids-second",
+          shortLabel: "둘째 준비",
+          category: "Baby Prep",
+          title: "둘째 육아노트 (출산 준비)",
+          description: "2027년 1월 출생 예정일 D-day와 출산 전·가방·신생아·지원금 단계별 체크리스트.",
+          url: "kids-second.html",
+          image: "assets/rooms/kids-room.jpg",
+          color: "#c47a67",
+          hotspot: { left: 49, top: 41, width: 41, height: 48, pinX: 38, pinY: 40 }
+        }
+      ]
+    },
+    garage: {
+      heading: "Garage",
+      image: "assets/rooms/garage-room.jpg",
+      alt: "차량 관리 도구와 현대 세단(세붕이)이 깔끔하게 주차된 따뜻한 개러지 일러스트",
+      objects: [
+        {
+          id: "garage-car",
+          shortLabel: "세붕이 관리",
+          category: "Vehicle",
+          title: "차량관리 (세붕이)",
+          description: "현대 아반떼 CN7 가솔린 누적 주행거리, 소모품 교체 주기, 정비·주유 이력 및 리콜 메모.",
+          url: "garage-car.html",
+          image: "assets/rooms/garage-room.jpg",
+          color: "#4e6b82",
+          hotspot: { left: 24, top: 35, width: 54, height: 55, pinX: 48, pinY: 48 }
+        }
+      ]
+    }
+  };
+  let currentRoom = "main";
+  let roomSwitchTimer = null;
+
+  function readRoomFromUrl() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const q = sp.get("room");
+      if (ROOM_ORDER.includes(q)) return q;
+      const hash = window.location.hash.replace(/^#room=/, "").replace(/^#/, "");
+      if (ROOM_ORDER.includes(hash)) return hash;
+    } catch {}
+    return "main";
+  }
+
+  function writeRoomToUrl(roomId) {
+    try {
+      const url = new URL(window.location.href);
+      if (roomId === "main") url.searchParams.delete("room");
+      else url.searchParams.set("room", roomId);
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {}
+  }
+
+  function getRoomConfig(roomId) {
+    if (roomId === "main") {
+      return {
+        heading: "Room Objects",
+        image: "assets/room-bg.png",
+        alt: "냉장고, 달력 할일목록, 러닝 벤치, 노래 부스, 동네 지도 보드가 놓인 편안한 방 일러스트",
+        objects: Array.isArray(window.ROOM_OBJECTS) ? window.ROOM_OBJECTS : []
+      };
+    }
+    return EXTRA_ROOMS[roomId] || EXTRA_ROOMS.kids;
+  }
+
+  function renderRoom(roomId = currentRoom) {
+    currentRoom = ROOM_ORDER.includes(roomId) ? roomId : "main";
+    const cfg = getRoomConfig(currentRoom);
+    const canvas = $("#roomCanvas");
+    const roomImg = $("#roomImage");
     const hotspotsEl = $("#roomHotspots");
     const gridEl = $("#objectsGrid");
+    const headingEl = $("#objectsHeading");
+    const ddaySection = $("#ddaySection");
+
+    if (canvas) canvas.dataset.room = currentRoom;
+    if (roomImg) {
+      roomImg.src = cfg.image;
+      roomImg.alt = cfg.alt;
+    }
+    if (headingEl) headingEl.textContent = cfg.heading;
+    if (ddaySection) ddaySection.hidden = currentRoom !== "main";
+
+    document.querySelectorAll(".room-tab-btn").forEach((btn) => {
+      const active = btn.dataset.room === currentRoom;
+      btn.classList.toggle("is-on", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const objects = cfg.objects.filter((obj) => obj && obj.url);
     hotspotsEl.innerHTML = "";
     gridEl.innerHTML = "";
+    gridEl.dataset.count = String(objects.length);
 
     objects.forEach((obj) => {
-      if (!obj || !obj.url) return;
       const hs = obj.hotspot;
       const activate = () => openTheater(obj);
 
@@ -136,6 +242,83 @@
       bindCrossHighlight(card, obj.id);
       gridEl.appendChild(card);
     });
+  }
+
+  function switchRoom(targetRoom, direction) {
+    if (!ROOM_ORDER.includes(targetRoom) || targetRoom === currentRoom) return;
+    const canvas = $("#roomCanvas");
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const outClass = direction === "prev" ? "is-switching-right" : "is-switching-left";
+    writeRoomToUrl(targetRoom);
+
+    if (!canvas || reduced) {
+      renderRoom(targetRoom);
+      return;
+    }
+    clearTimeout(roomSwitchTimer);
+    canvas.classList.add(outClass);
+    roomSwitchTimer = setTimeout(() => {
+      renderRoom(targetRoom);
+      canvas.classList.remove(outClass);
+    }, 170);
+  }
+
+  function stepRoom(delta) {
+    const idx = ROOM_ORDER.indexOf(currentRoom);
+    const nextIdx = (idx + delta + ROOM_ORDER.length) % ROOM_ORDER.length;
+    switchRoom(ROOM_ORDER[nextIdx], delta < 0 ? "prev" : "next");
+  }
+
+  function initRoomSwitcher() {
+    currentRoom = readRoomFromUrl();
+    renderRoom(currentRoom);
+
+    document.querySelectorAll(".room-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.room;
+        const curIdx = ROOM_ORDER.indexOf(currentRoom);
+        const nxtIdx = ROOM_ORDER.indexOf(target);
+        switchRoom(target, nxtIdx < curIdx ? "prev" : "next");
+      });
+    });
+
+    const prevBtn = $("#roomPrevBtn");
+    const nextBtn = $("#roomNextBtn");
+    if (prevBtn) prevBtn.addEventListener("click", () => stepRoom(-1));
+    if (nextBtn) nextBtn.addEventListener("click", () => stepRoom(1));
+
+    // Keyboard ArrowLeft / ArrowRight when no modal/theater/input is active
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (document.activeElement && document.activeElement.isContentEditable) return;
+      if (!$("#theaterModal").hidden || !$("#devMemoModal").hidden) return;
+      if ($("#ddayModal") && !$("#ddayModal").hidden) return;
+      stepRoom(e.key === "ArrowLeft" ? -1 : 1);
+    });
+
+    // Touch swipe on room viewport (horizontal threshold so vertical scroll is unaffected)
+    const viewport = $("#roomViewport");
+    if (viewport) {
+      let sx = 0;
+      let sy = 0;
+      viewport.addEventListener("touchstart", (e) => {
+        const t = e.touches && e.touches[0];
+        if (!t) return;
+        sx = t.clientX;
+        sy = t.clientY;
+      }, { passive: true });
+      viewport.addEventListener("touchend", (e) => {
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - sx;
+        const dy = t.clientY - sy;
+        if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepRoom(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
   }
 
   function openTheater(obj) {
@@ -863,7 +1046,7 @@
 
   renderDate();
   initTheme();
-  renderRoom();
+  initRoomSwitcher();
   initDdayBoard();
   initTheater();
   initDevMemo();

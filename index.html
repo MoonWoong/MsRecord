@@ -61,11 +61,19 @@
     </div>
 
     <main class="notebook">
-      <!-- Interactive Wide Cozy Room (Main Hero) -->
+      <!-- Interactive Wide Cozy Room (Main Hero with Multi-Room Switcher) -->
       <section class="room-stage-section" aria-label="내 방 인터랙티브 지도">
-        <div class="room-viewport">
+        <div class="room-switcher-bar" role="tablist" aria-label="방 이동">
+          <button type="button" class="room-tab-btn" role="tab" data-room="garage" aria-selected="false">개러지</button>
+          <button type="button" class="room-tab-btn is-on" role="tab" data-room="main" aria-selected="true">내 방</button>
+          <button type="button" class="room-tab-btn" role="tab" data-room="kids" aria-selected="false">아이방</button>
+        </div>
+        <div class="room-viewport" id="roomViewport">
+          <button type="button" class="room-nav-arrow prev" id="roomPrevBtn" aria-label="이전 방으로 이동" title="이전 방 (←)">‹</button>
+          <button type="button" class="room-nav-arrow next" id="roomNextBtn" aria-label="다음 방으로 이동" title="다음 방 (→)">›</button>
           <div class="room-canvas" id="roomCanvas">
             <img
+              id="roomImage"
               src="assets/room-bg.png"
               alt="냉장고, 달력 할일목록, 러닝 벤치, 노래 부스, 동네 지도 보드가 놓인 편안한 방 일러스트"
               class="room-image"
@@ -75,8 +83,8 @@
         </div>
       </section>
 
-      <!-- D-Day Board Strip -->
-      <section class="dday-section" aria-label="다가오는 D-Day 보드">
+      <!-- D-Day Board Strip (main room) -->
+      <section class="dday-section" id="ddaySection" aria-label="다가오는 D-Day 보드">
         <div class="section-meta dday-meta">
           <div class="dday-heading-wrap">
             <h2 class="section-heading">D-Day Board</h2>
@@ -87,10 +95,10 @@
         <div id="ddayGrid" class="dday-grid" aria-live="polite"></div>
       </section>
 
-      <!-- 5 Room Object Cards -->
-      <section class="objects-section" aria-label="방에 놓인 공간 5곳">
+      <!-- Room Object Cards -->
+      <section class="objects-section" aria-label="방에 놓인 공간">
         <div class="section-meta">
-          <h2 class="section-heading">Room Objects</h2>
+          <h2 class="section-heading" id="objectsHeading">Room Objects</h2>
         </div>
 
         <div id="objectsGrid" class="objects-grid"></div>

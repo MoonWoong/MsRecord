@@ -38,6 +38,41 @@
       },
       "required": ["items", "updatedAt"]
     },
+    "KidsFirstBoard": {
+      "title": "KidsFirstBoard",
+      "description": "First child (toddler) schedule board synced by kids-first.html.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "description": "Up to 500 schedule items." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["items", "updatedAt"]
+    },
+    "KidsSecondBoard": {
+      "title": "KidsSecondBoard",
+      "description": "Second child birth prep checklist synced by kids-second.html.",
+      "type": "object",
+      "properties": {
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "items": { "type": "array", "description": "Up to 500 checklist items." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dueDate", "items", "updatedAt"]
+    },
+    "GarageCar": {
+      "title": "GarageCar",
+      "description": "Vehicle maintenance tracker synced by garage-car.html.",
+      "type": "object",
+      "properties": {
+        "profile": { "type": "object" },
+        "odometerKm": { "type": "integer", "minimum": 0, "maximum": 2000000 },
+        "services": { "type": "array" },
+        "logs": { "type": "array" },
+        "recallMemo": { "type": "string", "maxLength": 5000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["profile", "odometerKm", "services", "logs", "recallMemo", "updatedAt"]
+    },
     "ConnectionTest": {
       "title": "ConnectionTest",
       "description": "Lightweight document used by startup connectivity check.",
@@ -59,6 +94,18 @@
     "/msrecord_dday/{docId}": {
       "schema": { "$ref": "#/entities/DdayBoard" },
       "description": "D-Day milestone board (singleton doc id: board)."
+    },
+    "/msrecord_kids_first/{docId}": {
+      "schema": { "$ref": "#/entities/KidsFirstBoard" },
+      "description": "First child schedule board (singleton doc id: board)."
+    },
+    "/msrecord_kids_second/{docId}": {
+      "schema": { "$ref": "#/entities/KidsSecondBoard" },
+      "description": "Second child birth prep checklist (singleton doc id: board)."
+    },
+    "/msrecord_garage/{docId}": {
+      "schema": { "$ref": "#/entities/GarageCar" },
+      "description": "Vehicle management data (singleton doc id: car)."
     },
     "/test/{docId}": {
       "schema": { "$ref": "#/entities/ConnectionTest" },
