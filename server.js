@@ -15,6 +15,7 @@ const PUBLIC_FILES = new Set([
   '/kids-first.html',
   '/kids-second.html',
   '/garage-car.html',
+  '/subscriptions.html',
   '/style.css',
   '/app.js',
   '/links.js',
@@ -25,6 +26,7 @@ const PUBLIC_FILES = new Set([
   '/dday-db.js',
   '/dday-auto.js',
   '/rooms-db.js',
+  '/subs-db.js',
   '/firebase-applet-config.json'
 ]);
 

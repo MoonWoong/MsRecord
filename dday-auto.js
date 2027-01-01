@@ -280,13 +280,41 @@
     return out;
   }
 
+  async function loadSubscriptionsReview() {
+    const out = [];
+    let items = [];
+    try {
+      const doc = await fetchDoc(SHARED_DB, "msrecord_subs/board");
+      items = doc && Array.isArray(doc.items) ? doc.items : [];
+    } catch {
+      const local = readLocalJson("msrecord:subs-v1");
+      if (Array.isArray(local)) items = local;
+    }
+    for (const it of items) {
+      if (!it || it.active === false || !it.name || !isValidDate(it.reviewDate)) continue;
+      out.push({
+        id: `auto-sub-rev-${it.id}`,
+        title: `[해지 검토] ${it.name}`,
+        date: it.reviewDate,
+        emoji: "💳",
+        color: "#7a5ea8",
+        repeatYearly: false,
+        auto: true,
+        source: "구독",
+        openTarget: { kind: "subpage", url: "subscriptions.html", title: "구독 · 고정지출 보드", color: "#7a5ea8" }
+      });
+    }
+    return out;
+  }
+
   window.DdayAuto = {
     async loadAll() {
       const results = await Promise.allSettled([
         loadPaceMasterRaces(),
         loadKidsFirst(),
         loadKidsSecond(),
-        loadGarageCar()
+        loadGarageCar(),
+        loadSubscriptionsReview()
       ]);
       const items = [];
       for (const r of results) {

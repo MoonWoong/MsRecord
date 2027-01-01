@@ -73,6 +73,16 @@
       },
       "required": ["profile", "odometerKm", "services", "logs", "recallMemo", "updatedAt"]
     },
+    "SubsBoard": {
+      "title": "SubsBoard",
+      "description": "Subscription and fixed-cost board synced by subscriptions.html.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "description": "Up to 200 subscription/fixed-cost items." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["items", "updatedAt"]
+    },
     "ConnectionTest": {
       "title": "ConnectionTest",
       "description": "Lightweight document used by startup connectivity check.",
@@ -106,6 +116,10 @@
     "/msrecord_garage/{docId}": {
       "schema": { "$ref": "#/entities/GarageCar" },
       "description": "Vehicle management data (singleton doc id: car)."
+    },
+    "/msrecord_subs/{docId}": {
+      "schema": { "$ref": "#/entities/SubsBoard" },
+      "description": "Subscriptions and fixed-cost board (singleton doc id: board)."
     },
     "/test/{docId}": {
       "schema": { "$ref": "#/entities/ConnectionTest" },
