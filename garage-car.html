@@ -137,6 +137,17 @@
       box-shadow: var(--shadow);
     }
     .card h2 { margin: 0 0 10px; font-size: 15.5px; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 { margin: 0; }
+    .card-sub { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+    [hidden] { display: none !important; }
     .profile-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -211,6 +222,46 @@
       flex-direction: column;
       gap: 10px;
     }
+    .modal-box.wide {
+      width: min(640px, 100%);
+      max-height: 86vh;
+    }
+    .cycle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+      max-height: 54vh;
+    }
+    .cycle-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) 100px 92px 42px;
+      gap: 6px;
+      align-items: end;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .cycle-row .field { font-size: 11px; gap: 3px; }
+    .cycle-row .input { padding: 7px 9px; font-size: 13px; }
+    .cycle-del {
+      height: 36px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cycle-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .cycle-foot-left, .cycle-foot-right { display: flex; gap: 6px; flex-wrap: wrap; }
     .modal-box h2 { margin: 0; font-size: 17px; }
     .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .modal-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
@@ -274,9 +325,11 @@
 
     .log-form-grid {
       display: grid;
-      grid-template-columns: 135px 96px 1fr 125px 125px auto;
+      grid-template-columns: 135px 118px minmax(0, 1fr) 115px 115px auto;
       gap: 8px;
     }
+    .log-detail-wrap { display: flex; gap: 6px; min-width: 0; }
+    .log-detail-wrap .input, .log-detail-wrap .select { min-width: 0; flex: 1; }
     .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .log-item {
       border: 1px solid var(--line);
@@ -295,10 +348,16 @@
     @media (max-width: 820px) {
       .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .log-form-grid { grid-template-columns: 1fr 1fr; }
+      .log-detail-wrap { grid-column: 1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .cycle-row { grid-template-columns: 1fr 1fr 42px; }
+      .cycle-row .cycle-name-field { grid-column: 1 / -1; }
     }
     @media (max-width: 520px) {
       .profile-grid { grid-template-columns: 1fr; }
       .log-form-grid { grid-template-columns: 1fr; }
+      .log-detail-wrap { flex-direction: column; }
       .odo-form { width: 100%; }
       .odo-form .input { flex: 1; width: auto; }
     }
@@ -348,22 +407,31 @@
     </section>
 
     <section class="card">
-      <h2>정비 주기 체크</h2>
+      <div class="card-head">
+        <h2>정비 주기 체크</h2>
+        <button id="cycleManageBtn" class="btn small" type="button">주기관리</button>
+      </div>
       <div id="svcGrid" class="svc-grid"></div>
     </section>
 
     <section class="card">
-      <h2>정비 · 주유 · 수리 이력</h2>
+      <div class="card-head">
+        <h2>주유 · 수리 · 정비 이력</h2>
+      </div>
+      <p class="card-sub">※ <strong>정비</strong> 선택 시 위 항목을 골라 기록하면 해당 주기 카드의 최근 교체일·주행거리도 함께 갱신돼요.</p>
       <form id="logForm" class="log-form-grid">
         <input id="logDate" class="input" type="date" required />
         <select id="logType" class="select">
-          <option value="정비">정비</option>
           <option value="주유">주유</option>
+          <option value="정비">정비 (항목)</option>
           <option value="수리">수리</option>
           <option value="검사">검사</option>
           <option value="기타">기타</option>
         </select>
-        <input id="logTitle" class="input" type="text" maxlength="120" required placeholder="내용 (예: 엔진오일·필터 교환)" />
+        <div class="log-detail-wrap">
+          <select id="logServiceSelect" class="select" aria-label="정비 항목 선택" hidden></select>
+          <input id="logTitle" class="input" type="text" maxlength="120" placeholder="예: 가득 주유" />
+        </div>
         <input id="logKm" class="input" type="number" min="0" max="2000000" placeholder="km (선택)" />
         <input id="logCost" class="input" type="number" min="0" max="100000000" placeholder="비용 원 (선택)" />
         <button class="btn primary" type="submit">기록</button>
@@ -392,6 +460,26 @@
       <div class="modal-actions">
         <button id="svcModalCancel" class="btn" type="button">취소</button>
         <button class="btn primary" type="submit">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="cycleModalBg" class="modal-bg" hidden>
+    <form id="cycleModalForm" class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="cycleModalTitle">
+      <div>
+        <h2 id="cycleModalTitle">정비 주기 관리</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:var(--muted);">각 항목의 교체 주기(km / 개월)를 수정·추가·삭제할 수 있어요. <code>0</code>이면 해당 기준은 사용하지 않습니다.</p>
+      </div>
+      <div id="cycleList" class="cycle-list"></div>
+      <div class="cycle-foot">
+        <div class="cycle-foot-left">
+          <button id="cycleAddBtn" class="btn small" type="button">+ 항목 추가</button>
+          <button id="cycleResetDefaultBtn" class="btn small" type="button">기본 주기 복원</button>
+        </div>
+        <div class="cycle-foot-right">
+          <button id="cycleCancelBtn" class="btn" type="button">취소</button>
+          <button class="btn primary" type="submit">저장</button>
+        </div>
       </div>
     </form>
   </div>
@@ -559,6 +647,7 @@
           const lastInfo = (s.lastKm || s.lastDate)
             ? `최근: ${[s.lastKm ? `${s.lastKm.toLocaleString()}km` : "", s.lastDate || ""].filter(Boolean).join(" · ")}`
             : "최근 교체 기록 없음";
+        const cycleText = cycle || "주기 미설정";
           return `
             <div class="svc-card" data-svc="${esc(s.id)}">
               <div class="svc-top">
@@ -568,12 +657,24 @@
               <div class="bar"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
               <div class="svc-last">${esc(lastInfo)}</div>
               <div class="svc-meta">
-                <span>주기: ${esc(cycle)}</span>
+                <span>주기: ${esc(cycleText)}</span>
                 <button class="btn small" type="button" data-reset-svc="${esc(s.id)}">교체 기록</button>
               </div>
             </div>
           `;
         }).join("");
+
+        // Keep log service dropdown synced with current services list
+        const sel = $("#logServiceSelect");
+        if (sel) {
+          const prevVal = sel.value;
+          sel.innerHTML = state.services.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("") +
+            `<option value="__other__">기타 정비 (직접 입력)</option>`;
+          if (prevVal && (prevVal === "__other__" || state.services.some((s) => s.id === prevVal))) {
+            sel.value = prevVal;
+          }
+        }
+        syncLogInputUi();
 
         const sortedLogs = state.logs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
         $("#logList").innerHTML = sortedLogs.length ? sortedLogs.map((l) => `
@@ -640,11 +741,125 @@
         if (e.target.id === "svcModalBg") closeSvcModal();
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !$("#svcModalBg").hidden) {
+        if (e.key !== "Escape") return;
+        if (!$("#svcModalBg").hidden) {
           e.preventDefault();
           e.stopPropagation();
           closeSvcModal();
+        } else if (!$("#cycleModalBg").hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeCycleModal();
         }
+      });
+
+      /* ---------- Cycle Management Modal ---------- */
+      let cycleDraft = [];
+      function renderCycleDraft() {
+        const listEl = $("#cycleList");
+        if (!cycleDraft.length) {
+          listEl.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:14px 4px;text-align:center;">등록된 항목이 없어요. "+ 항목 추가" 또는 "기본 주기 복원"을 눌러주세요.</div>`;
+          return;
+        }
+        listEl.innerHTML = cycleDraft.map((s, idx) => `
+          <div class="cycle-row" data-cycle-idx="${idx}">
+            <label class="field cycle-name-field">항목명
+              <input class="input" data-cf="name" type="text" maxlength="60" value="${esc(s.name)}" placeholder="예: 엔진오일 · 오일필터" required />
+            </label>
+            <label class="field">주기 (km)
+              <input class="input" data-cf="intervalKm" type="number" min="0" max="500000" step="100" value="${Number(s.intervalKm) || 0}" />
+            </label>
+            <label class="field">주기 (개월)
+              <input class="input" data-cf="intervalMonths" type="number" min="0" max="240" step="1" value="${Number(s.intervalMonths) || 0}" />
+            </label>
+            <button class="btn small danger cycle-del" type="button" data-cycle-del="${idx}" title="항목 삭제" aria-label="항목 삭제">✕</button>
+          </div>
+        `).join("");
+      }
+      function readCycleDraftInputs() {
+        document.querySelectorAll("#cycleList .cycle-row").forEach((row) => {
+          const idx = Number(row.dataset.cycleIdx);
+          if (!cycleDraft[idx]) return;
+          cycleDraft[idx].name = row.querySelector('[data-cf="name"]').value.trim().slice(0, 60);
+          cycleDraft[idx].intervalKm = Math.max(0, Math.min(500000, Math.round(Number(row.querySelector('[data-cf="intervalKm"]').value) || 0)));
+          cycleDraft[idx].intervalMonths = Math.max(0, Math.min(240, Math.round(Number(row.querySelector('[data-cf="intervalMonths"]').value) || 0)));
+        });
+      }
+      function openCycleModal() {
+        cycleDraft = state.services.map((s) => ({ ...s }));
+        renderCycleDraft();
+        $("#cycleModalBg").hidden = false;
+      }
+      function closeCycleModal() {
+        $("#cycleModalBg").hidden = true;
+      }
+      $("#cycleManageBtn").addEventListener("click", openCycleModal);
+      $("#cycleCancelBtn").addEventListener("click", closeCycleModal);
+      $("#cycleModalBg").addEventListener("click", (e) => {
+        if (e.target.id === "cycleModalBg") closeCycleModal();
+      });
+      $("#cycleList").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-cycle-del]");
+        if (!delBtn) return;
+        readCycleDraftInputs();
+        cycleDraft.splice(Number(delBtn.dataset.cycleDel), 1);
+        renderCycleDraft();
+      });
+      $("#cycleAddBtn").addEventListener("click", () => {
+        if (cycleDraft.length >= 50) {
+          showToast("정비 항목은 최대 50개까지 추가할 수 있어요");
+          return;
+        }
+        readCycleDraftInputs();
+        cycleDraft.push({
+          id: `sv-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          name: "",
+          intervalKm: 10000,
+          intervalMonths: 12,
+          lastKm: 0,
+          lastDate: ""
+        });
+        renderCycleDraft();
+        const inputs = document.querySelectorAll('#cycleList [data-cf="name"]');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+      $("#cycleResetDefaultBtn").addEventListener("click", () => {
+        readCycleDraftInputs();
+        const prevMap = new Map(cycleDraft.map((s) => [s.id, s]));
+        cycleDraft = DEFAULT_SERVICES.map((def) => {
+          const old = prevMap.get(def.id);
+          return {
+            ...def,
+            lastKm: old ? (Number(old.lastKm) || 0) : 0,
+            lastDate: old ? (old.lastDate || "") : ""
+          };
+        });
+        renderCycleDraft();
+        showToast("기본 10개 주기를 불러왔어요 (저장 시 적용)");
+      });
+      $("#cycleModalForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        readCycleDraftInputs();
+        const cleaned = cycleDraft
+          .filter((s) => s.name)
+          .slice(0, 50)
+          .map((s) => ({
+            id: s.id || `sv-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            name: s.name.slice(0, 60),
+            intervalKm: Math.max(0, Math.min(500000, Math.round(Number(s.intervalKm) || 0))),
+            intervalMonths: Math.max(0, Math.min(240, Math.round(Number(s.intervalMonths) || 0))),
+            lastKm: Math.max(0, Math.min(2000000, Math.round(Number(s.lastKm) || 0))),
+            lastDate: s.lastDate || ""
+          }));
+        if (!cleaned.length) {
+          showToast("최소 1개 이상의 정비 항목 이름을 입력해 주세요");
+          return;
+        }
+        state.services = cleaned;
+        closeCycleModal();
+        persist();
+        render();
+        showToast(`정비 주기 ${cleaned.length}건을 저장했어요`);
       });
       $("#svcModalForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -683,20 +898,66 @@
         if (s) openSvcModal(s);
       });
 
+      const LOG_PLACEHOLDERS = {
+        "주유": "예: 가득 주유",
+        "수리": "예: 펑크 수리, 범퍼 판금",
+        "검사": "예: 종합검사, 정기검사",
+        "기타": "예: 세차, 차량용품 구매",
+        "정비": "기타 정비 내용 (예: 얼라인먼트)"
+      };
+      function syncLogInputUi() {
+        const type = $("#logType").value;
+        const sel = $("#logServiceSelect");
+        const titleEl = $("#logTitle");
+        if (!sel || !titleEl) return;
+        const isService = type === "정비";
+        const isOtherService = isService && sel.value === "__other__";
+        sel.hidden = !isService;
+        const showText = !isService || isOtherService;
+        titleEl.hidden = !showText;
+        titleEl.required = showText;
+        titleEl.placeholder = LOG_PLACEHOLDERS[type] || "내용 입력";
+      }
+      $("#logType").addEventListener("change", syncLogInputUi);
+      $("#logServiceSelect").addEventListener("change", syncLogInputUi);
+
       $("#logDate").value = todayIso();
       $("#logForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        const title = $("#logTitle").value.trim().slice(0, 120);
-        if (!title) return;
-        const km = Math.max(0, Math.round(Number($("#logKm").value) || 0));
+        const type = $("#logType").value || "주유";
+        const date = $("#logDate").value || todayIso();
+        const km = Math.max(0, Math.min(2000000, Math.round(Number($("#logKm").value) || 0)));
+        const cost = Math.max(0, Math.min(100000000, Math.round(Number($("#logCost").value) || 0)));
         const memo = $("#logMemo").value.trim().slice(0, 1000);
+        let title = "";
+        let syncedSvc = null;
+
+        if (type === "정비") {
+          const svcId = $("#logServiceSelect").value;
+          if (svcId && svcId !== "__other__") {
+            const svc = state.services.find((x) => x.id === svcId);
+            if (svc) {
+              syncedSvc = svc;
+              title = `${svc.name} 교체`;
+              if (!svc.lastDate || date >= svc.lastDate) svc.lastDate = date;
+              if (km > 0 && (!svc.lastKm || km >= svc.lastKm)) svc.lastKm = km;
+              else if (km === 0 && !svc.lastKm && state.odometerKm > 0) svc.lastKm = state.odometerKm;
+            }
+          } else {
+            title = $("#logTitle").value.trim().slice(0, 120);
+          }
+        } else {
+          title = $("#logTitle").value.trim().slice(0, 120);
+        }
+        if (!title) return;
+
         state.logs.unshift({
           id: `lg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          date: $("#logDate").value || todayIso(),
-          type: $("#logType").value || "정비",
+          date,
+          type,
           title,
-          km,
-          cost: Math.max(0, Math.round(Number($("#logCost").value) || 0)),
+          km: km || (syncedSvc && syncedSvc.lastKm ? syncedSvc.lastKm : 0),
+          cost,
           memo,
           createdAt: Date.now()
         });
@@ -707,7 +968,7 @@
         $("#logMemo").value = "";
         persist();
         render();
-        showToast("이력을 기록했어요");
+        showToast(syncedSvc ? `${syncedSvc.name} 교체 이력 + 주기 바를 갱신했어요` : "이력을 기록했어요");
       });
 
       $("#logList").addEventListener("click", (e) => {
