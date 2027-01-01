@@ -172,6 +172,32 @@
       color: var(--muted);
       padding-bottom: 4px;
     }
+    .cal-wday.is-sun, .cal-cell.is-sun .cal-day-num { color: var(--bad); }
+    .cal-wday.is-sat, .cal-cell.is-sat .cal-day-num { color: #3b6ea5; }
+    html[data-theme="night"] .cal-wday.is-sat,
+    html[data-theme="night"] .cal-cell.is-sat .cal-day-num { color: #8ab7e8; }
+    .cal-nav { display: inline-flex; align-items: center; gap: 5px; }
+    .cal-nav-btn {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--ink);
+      font: inherit; font-size: 15px; line-height: 1;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .cal-nav-btn:hover { border-color: var(--accent); }
+    .cal-today-btn {
+      height: 28px; padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      font: inherit; font-size: 11.5px; font-weight: 600;
+      cursor: pointer;
+    }
+    .cal-today-btn[hidden] { display: none !important; }
     .cal-cell {
       min-height: 48px;
       border-radius: 10px;
@@ -187,7 +213,7 @@
       font: inherit;
       color: var(--ink);
     }
-    .cal-cell.is-empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-cell.is-empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
     .cal-cell.is-today { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
     .cal-cell.is-selected { outline: 2px solid var(--accent); }
     .cal-day-num { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600; color: var(--muted); }
@@ -247,6 +273,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       gap: 12px;
+      align-items: stretch;
     }
     .sub-card {
       background: var(--card);
@@ -257,18 +284,31 @@
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
+      height: 100%;
       gap: 7px;
     }
     .sub-card.is-paused { background: var(--soft); }
     .sub-card.is-paused .sub-name { text-decoration: line-through; color: var(--muted); }
-    .sub-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sub-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; }
     .sub-cat { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); }
     .sub-dday { font-family: "IBM Plex Mono", "Pretendard", monospace; font-size: 12px; font-weight: 700; color: var(--sub-color, var(--accent)); }
     .sub-dday.is-soon { color: var(--warn); }
-    .sub-name { margin: 0; font-size: 15px; font-weight: 700; }
-    .sub-amount { font-family: "IBM Plex Mono", "Pretendard", monospace; font-size: 16px; font-weight: 700; }
-    .sub-amount span { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 3px; }
-    .sub-meta { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+    .sub-name { margin: 0; font-size: 15px; font-weight: 700; min-height: 1.5em; line-height: 1.5; }
+    .sub-amount { font-family: "IBM Plex Mono", "Pretendard", monospace; font-size: 16px; font-weight: 700; min-height: 24px; display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+    .sub-amount span { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 0; }
+    .sub-free-badge {
+      display: inline-flex; align-items: center;
+      font-family: "Pretendard", sans-serif;
+      font-size: 11px; font-weight: 700;
+      padding: 1px 7px; border-radius: 999px;
+      background: color-mix(in srgb, #2f855a 14%, var(--card));
+      color: #2f855a;
+    }
+    html[data-theme="night"] .sub-free-badge { color: #7cd4a6; }
+    .sub-meta { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; min-height: 36px; }
+    .sub-memo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sub-memo.is-empty { visibility: hidden; }
+    .sub-review-slot { min-height: 22px; display: flex; align-items: center; }
     .review-chip {
       display: inline-flex;
       align-items: center;
@@ -280,13 +320,24 @@
       background: color-mix(in srgb, var(--warn) 16%, var(--card));
       color: var(--warn);
     }
+    .review-chip.is-urgent {
+      background: color-mix(in srgb, var(--bad) 16%, var(--card));
+      color: var(--bad);
+    }
     .sub-foot {
+      margin-top: auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-top: 7px;
+      padding-top: 8px;
       border-top: 1px dashed var(--line);
+    }
+    .privacy-hint {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
     }
     .sub-acts { display: inline-flex; gap: 5px; }
 
@@ -331,6 +382,7 @@
     }
     .modal-box h2 { margin: 0; font-size: 17px; }
     .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .field[hidden], [hidden] { display: none !important; }
     .input, .select {
       width: 100%;
       border: 1px solid var(--line);
@@ -407,7 +459,12 @@
 
     <section class="card">
       <div class="card-head">
-        <h2 id="calTitle">이번 달 결제 달력</h2>
+        <div class="cal-nav">
+          <button id="calPrevBtn" class="cal-nav-btn" type="button" aria-label="이전 달">‹</button>
+          <h2 id="calTitle">이번 달 결제 달력</h2>
+          <button id="calNextBtn" class="cal-nav-btn" type="button" aria-label="다음 달">›</button>
+          <button id="calTodayBtn" class="cal-today-btn" type="button" hidden>이번 달</button>
+        </div>
         <span style="font-size:12px;color:var(--muted);">날짜를 눌러 해당 일 결제 항목 확인</span>
       </div>
       <div class="cal-grid" id="calGrid"></div>
@@ -453,15 +510,16 @@
           </select>
         </label>
       </div>
-      <div class="row-3">
-        <label class="field">금액 (원)<input id="subAmount" class="input" type="number" min="0" max="1000000000" required placeholder="0" /></label>
+      <div class="row-2" id="amountDayRow">
+        <label class="field">금액 (원 · 0원 무료 가능)<input id="subAmount" class="input" type="number" min="0" max="1000000000" step="1" required placeholder="0" /></label>
         <label class="field" id="monthField" hidden>결제 월 (1~12)<input id="subMonth" class="input" type="number" min="1" max="12" value="1" /></label>
         <label class="field">결제 일 (1~31)<input id="subDay" class="input" type="number" min="1" max="31" required value="1" /></label>
       </div>
       <div class="row-2">
         <label class="field">해지 · 갱신 검토일 (선택)<input id="subReview" class="input" type="date" /></label>
-        <label class="field">메모 (선택)<input id="subMemo" class="input" type="text" maxlength="400" placeholder="예: 결제 카드, 할인 조건" /></label>
+        <label class="field">메모 (선택)<input id="subMemo" class="input" type="text" maxlength="400" placeholder="예: 할인 조건, 요금제 메모" /></label>
       </div>
+      <p class="privacy-hint">※ 카드번호·계좌번호·주민번호 등 민감한 금융 정보는 입력하지 마세요. (무로그인 공용 DB 저장)</p>
       <label class="modal-check"><input id="subActive" type="checkbox" checked /><span>현재 이용 중 (체크 해제 시 일시중지)</span></label>
       <div class="modal-foot">
         <button id="deleteBtn" class="btn danger" type="button" hidden>삭제</button>
@@ -507,6 +565,9 @@
       let filterCat = "전체";
       let showPaused = false;
       let selectedDay = null;
+      const _initNow = new Date();
+      let calViewYear = _initNow.getFullYear();
+      let calViewMonth0 = _initNow.getMonth();
       let saveTimer = null;
       let cloudReady = false;
       let isDirty = false;
@@ -602,14 +663,23 @@
         showToast._t = setTimeout(() => el.classList.remove("show"), onUndo ? 5500 : 2000);
       }
 
+      function todayIsoStr() {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+      }
       function renderCalendar() {
         const now = new Date();
-        const y = now.getFullYear();
-        const m0 = now.getMonth();
-        const todayDate = now.getDate();
+        const isCurrentMonth = calViewYear === now.getFullYear() && calViewMonth0 === now.getMonth();
+        const y = calViewYear;
+        const m0 = calViewMonth0;
+        const todayDate = isCurrentMonth ? now.getDate() : -1;
         const daysInMonth = new Date(y, m0 + 1, 0).getDate();
         const firstWday = new Date(y, m0, 1).getDay();
+        const totalCells = Math.ceil((firstWday + daysInMonth) / 7) * 7;
+        const trailingEmpty = totalCells - (firstWday + daysInMonth);
         $("#calTitle").textContent = `${y}년 ${m0 + 1}월 결제 달력`;
+        const todayBtn = $("#calTodayBtn");
+        if (todayBtn) todayBtn.hidden = isCurrentMonth;
 
         const activeItems = items.filter((x) => x.active !== false);
         const byDay = {};
@@ -620,25 +690,32 @@
         }
 
         const wdays = ["일", "월", "화", "수", "목", "금", "토"];
-        let html = wdays.map((w) => `<div class="cal-wday">${w}</div>`).join("");
-        for (let i = 0; i < firstWday; i++) html += `<div class="cal-cell is-empty"></div>`;
+        let html = wdays.map((w, i) => `<div class="cal-wday${i === 0 ? " is-sun" : i === 6 ? " is-sat" : ""}">${w}</div>`).join("");
+        for (let i = 0; i < firstWday; i++) html += `<div class="cal-cell is-empty" aria-hidden="true"></div>`;
         for (let d = 1; d <= daysInMonth; d++) {
+          const wday = (firstWday + d - 1) % 7;
           const dayItems = byDay[d] || [];
-          const cls = ["cal-cell", d === todayDate ? "is-today" : "", selectedDay === d ? "is-selected" : ""].filter(Boolean).join(" ");
+          const cls = [
+            "cal-cell",
+            wday === 0 ? "is-sun" : wday === 6 ? "is-sat" : "",
+            d === todayDate ? "is-today" : "",
+            selectedDay === d ? "is-selected" : ""
+          ].filter(Boolean).join(" ");
           const dots = dayItems.slice(0, 6).map((it) => `<span class="cal-dot" style="background:${CAT_COLOR[it.category] || "#7a5ea8"}" title="${esc(it.name)}"></span>`).join("");
           html += `<button type="button" class="${cls}" data-cal-day="${d}"><span class="cal-day-num">${d}</span><span class="cal-dots">${dots}</span></button>`;
         }
+        for (let i = 0; i < trailingEmpty; i++) html += `<div class="cal-cell is-empty" aria-hidden="true"></div>`;
         $("#calGrid").innerHTML = html;
 
         const detail = $("#calDetail");
         if (selectedDay && byDay[selectedDay] && byDay[selectedDay].length) {
           const list = byDay[selectedDay];
           const sum = list.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-          detail.innerHTML = `<b>${m0 + 1}월 ${selectedDay}일 결제 (${list.length}건 · ${fmtWon(sum)})</b>: ` +
-            list.map((it) => `${esc(it.name)} ${fmtWon(it.amount)}`).join(" · ");
+          detail.innerHTML = `<b>${y}년 ${m0 + 1}월 ${selectedDay}일 결제 (${list.length}건 · ${fmtWon(sum)})</b>: ` +
+            list.map((it) => `${esc(it.name)} ${(Number(it.amount) || 0) === 0 ? "무료" : fmtWon(it.amount)}`).join(" · ");
           detail.hidden = false;
         } else if (selectedDay) {
-          detail.textContent = `${m0 + 1}월 ${selectedDay}일에는 예정된 결제가 없어요.`;
+          detail.textContent = `${y}년 ${m0 + 1}월 ${selectedDay}일에는 예정된 결제가 없어요.`;
           detail.hidden = false;
         } else {
           detail.hidden = true;
@@ -675,6 +752,7 @@
           return;
         }
 
+        const todayKey = todayIsoStr();
         wrap.innerHTML = `<div class="subs-grid">${list.map((it) => {
           const nextD = nextBillingDate(it);
           const diff = daysFromToday(nextD);
@@ -682,6 +760,14 @@
           const nextStr = `${nextD.getFullYear()}.${String(nextD.getMonth() + 1).padStart(2, "0")}.${String(nextD.getDate()).padStart(2, "0")}`;
           const cycleStr = it.cycle === "yearly" ? `매년 ${it.billingMonth}월 ${it.billingDay}일` : `매월 ${it.billingDay}일`;
           const color = CAT_COLOR[it.category] || "#7a5ea8";
+          const amt = Math.max(0, Math.round(Number(it.amount) || 0));
+          const amtHtml = amt === 0
+            ? `<span class="sub-free-badge">무료</span><span>${fmtWon(0)} / ${it.cycle === "yearly" ? "년" : "월"}</span>`
+            : `${fmtWon(amt)}<span>/ ${it.cycle === "yearly" ? "년" : "월"}</span>`;
+          const reviewUrgent = Boolean(it.reviewDate && it.reviewDate <= todayKey);
+          const reviewLabel = reviewUrgent
+            ? (it.reviewDate < todayKey ? `해지 검토 지남: ${it.reviewDate}` : `오늘 해지 검토: ${it.reviewDate}`)
+            : `해지 검토일: ${it.reviewDate}`;
           return `
             <article class="sub-card ${it.active === false ? "is-paused" : ""}" data-id="${esc(it.id)}" style="--sub-color:${color}">
               <div class="sub-top">
@@ -689,12 +775,14 @@
                 <span class="sub-dday ${diff <= 3 ? "is-soon" : ""}">${it.active === false ? "일시중지" : ddayText}</span>
               </div>
               <h3 class="sub-name">${esc(it.name)}</h3>
-              <div class="sub-amount">${fmtWon(it.amount)}<span>/ ${it.cycle === "yearly" ? "년" : "월"}</span></div>
+              <div class="sub-amount">${amtHtml}</div>
               <div class="sub-meta">
                 <span>${cycleStr} (다음: ${nextStr})</span>
-                ${it.memo ? `<span>${esc(it.memo)}</span>` : ""}
+                <span class="sub-memo${it.memo ? "" : " is-empty"}" title="${esc(it.memo || "")}">${it.memo ? esc(it.memo) : "—"}</span>
               </div>
-              ${it.reviewDate ? `<span class="review-chip">해지 검토일: ${esc(it.reviewDate)}</span>` : ""}
+              <div class="sub-review-slot">
+                ${it.reviewDate ? `<span class="review-chip${reviewUrgent ? " is-urgent" : ""}">${esc(reviewLabel)}</span>` : ""}
+              </div>
               <div class="sub-foot">
                 <button class="btn small" type="button" data-act="toggle">${it.active === false ? "재개" : "일시중지"}</button>
                 <div class="sub-acts">
@@ -708,7 +796,10 @@
       }
 
       function syncCycleUi() {
-        $("#monthField").hidden = $("#subCycle").value !== "yearly";
+        const isYearly = $("#subCycle").value === "yearly";
+        $("#monthField").hidden = !isYearly;
+        const row = $("#amountDayRow");
+        if (row) row.className = isYearly ? "row-3" : "row-2";
       }
       function openModal(item, preset) {
         if (item) {
@@ -775,11 +866,18 @@
         const name = $("#subName").value.trim().slice(0, 80);
         if (!name) return;
         const id = $("#subId").value;
-        const payload = {
+          const rawAmt = $("#subAmount").value.trim();
+          const parsedAmt = rawAmt === "" ? NaN : Number(rawAmt);
+          if (!Number.isFinite(parsedAmt) || parsedAmt < 0) {
+            $("#subAmount").focus();
+            showToast("금액은 0원 이상 숫자로 입력해 주세요");
+            return;
+          }
+          const payload = {
           name,
           category: $("#subCat").value,
           cycle: $("#subCycle").value === "yearly" ? "yearly" : "monthly",
-          amount: Math.max(0, Math.round(Number($("#subAmount").value) || 0)),
+          amount: Math.max(0, Math.round(parsedAmt)),
           billingMonth: Math.max(1, Math.min(12, Math.round(Number($("#subMonth").value) || 1))),
           billingDay: Math.max(1, Math.min(31, Math.round(Number($("#subDay").value) || 1))),
           reviewDate: $("#subReview").value || "",
@@ -804,6 +902,23 @@
         if (!cell) return;
         const d = Number(cell.dataset.calDay);
         selectedDay = selectedDay === d ? null : d;
+        renderCalendar();
+      });
+
+      function shiftCalMonth(delta) {
+        const next = new Date(calViewYear, calViewMonth0 + delta, 1);
+        calViewYear = next.getFullYear();
+        calViewMonth0 = next.getMonth();
+        selectedDay = null;
+        renderCalendar();
+      }
+      $("#calPrevBtn").addEventListener("click", () => shiftCalMonth(-1));
+      $("#calNextBtn").addEventListener("click", () => shiftCalMonth(1));
+      $("#calTodayBtn").addEventListener("click", () => {
+        const n = new Date();
+        calViewYear = n.getFullYear();
+        calViewMonth0 = n.getMonth();
+        selectedDay = null;
         renderCalendar();
       });
 

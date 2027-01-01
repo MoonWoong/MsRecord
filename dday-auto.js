@@ -221,11 +221,23 @@
     const profile = (data.profile && typeof data.profile === "object") ? data.profile : {};
     const nick = String(profile.nickname || "세붕이").trim() || "세붕이";
 
-    // 1. 자동차 보험 갱신 (등록일 기준 매년 반복)
-    if (isValidDate(profile.regDate)) {
+    // 1. 자동차 보험 갱신 (실제 만기일 우선, 없으면 등록일 기준 명시)
+    if (isValidDate(profile.insuranceEndDate)) {
       out.push({
         id: "auto-car-insurance",
         title: `${nick} 자동차 보험 갱신`,
+        date: profile.insuranceEndDate,
+        emoji: "🛡️",
+        color: "#4e6b82",
+        repeatYearly: false,
+        auto: true,
+        source: "개러지",
+        openTarget
+      });
+    } else if (isValidDate(profile.regDate)) {
+      out.push({
+        id: "auto-car-insurance",
+        title: `${nick} 자동차 보험 갱신 (등록일 기준)`,
         date: profile.regDate,
         emoji: "🛡️",
         color: "#4e6b82",
@@ -259,11 +271,11 @@
       });
     }
 
-    // 3. 미래 날짜 정비/검사 예약 로그
+    // 3. 미래 날짜 정비/검사 예약 로그 (오늘 완료한 기록은 제외)
     const today = todayIso();
     const logs = Array.isArray(data.logs) ? data.logs : [];
     for (const l of logs) {
-      if (!l || !l.title || !isValidDate(l.date) || l.date < today) continue;
+      if (!l || !l.title || !isValidDate(l.date) || l.date <= today) continue;
       out.push({
         id: `auto-car-log-${l.id || l.date}`,
         title: `[예약] ${l.title}`,

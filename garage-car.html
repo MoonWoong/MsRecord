@@ -329,6 +329,7 @@
         <label class="field">차종<input id="profModel" class="input" type="text" maxlength="80" /></label>
         <label class="field">차량번호 (이 기기 전용)<input id="profPlate" class="input" type="text" maxlength="30" placeholder="예: 12가 3456" /></label>
         <label class="field">최초 등록일<input id="profRegDate" class="input" type="date" /></label>
+        <label class="field">보험 만기일 (선택)<input id="profInsuranceEnd" class="input" type="date" /></label>
       </div>
       <p class="privacy-hint">※ 차량번호는 공용 DB에 전송하지 않고 이 기기(localStorage)에만 저장됩니다. 나머지 정비·주행 데이터는 무로그인 공용 Firestore DB에 저장되므로 민감한 개인정보는 입력하지 마세요.</p>
     </section>
@@ -526,6 +527,7 @@
         $("#profModel").value = state.profile.model || "";
         $("#profPlate").value = localPlate || state.profile.plate || "";
         $("#profRegDate").value = state.profile.regDate || "";
+        $("#profInsuranceEnd").value = state.profile.insuranceEndDate || "";
         $("#odoText").textContent = `${(state.odometerKm || 0).toLocaleString()} km`;
         if (!$("#recallMemo").matches(":focus")) $("#recallMemo").value = state.recallMemo || "";
 
@@ -586,13 +588,14 @@
         `).join("") : `<div style="font-size:13px;color:var(--muted);padding:12px 2px;">아직 등록된 이력이 없어요.</div>`;
       }
 
-      ["profNickname", "profModel", "profRegDate"].forEach((id) => {
+      ["profNickname", "profModel", "profRegDate", "profInsuranceEnd"].forEach((id) => {
         $("#" + id).addEventListener("change", () => {
           state.profile = {
             nickname: $("#profNickname").value.trim().slice(0, 40) || "세붕이",
             model: $("#profModel").value.trim().slice(0, 80) || "현대 아반떼 CN7 가솔린",
             plate: "",
-            regDate: $("#profRegDate").value || ""
+            regDate: $("#profRegDate").value || "",
+            insuranceEndDate: $("#profInsuranceEnd").value || ""
           };
           persist();
         });

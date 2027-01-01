@@ -445,12 +445,20 @@ html[data-theme="night"] .spot-label {
 
 .dday-meta {
   margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 }
 
 .dday-heading-wrap {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dday-heading-wrap .section-heading {
+  white-space: nowrap;
 }
 
 .dday-sync-badge {
@@ -462,6 +470,13 @@ html[data-theme="night"] .spot-label {
   background: var(--paper-soft);
   border: 1px solid var(--line);
   color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#ddayAddBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .dday-sync-badge.is-live {
@@ -1454,6 +1469,16 @@ body.theater-open {
 @media (max-width: 860px) {
   .objects-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .dday-meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dday-meta #ddayAddBtn {
+    align-self: flex-end;
   }
 }
 

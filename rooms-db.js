@@ -165,7 +165,8 @@
       nickname: String(srcProfile.nickname ?? "세붕이").trim().slice(0, 40) || "세붕이",
       model: String(srcProfile.model ?? "현대 아반떼 CN7 가솔린").trim().slice(0, 80) || "현대 아반떼 CN7 가솔린",
       plate: String(srcProfile.plate ?? "").trim().slice(0, 30),
-      regDate: validDateStr(srcProfile.regDate)
+      regDate: validDateStr(srcProfile.regDate),
+      insuranceEndDate: validDateStr(srcProfile.insuranceEndDate)
     };
     const odo = Number(raw && raw.odometerKm);
     const odometerKm = Number.isFinite(odo) ? Math.max(0, Math.min(2000000, Math.round(odo))) : 0;

@@ -258,8 +258,11 @@
     });
   }
 
-  function switchRoom(targetRoom, direction, usePush = true) {
-    if (!ROOM_ORDER.includes(targetRoom) || targetRoom === currentRoom) return;
+  function switchRoom(targetRoom, direction, usePush = true, onDone = null) {
+    if (!ROOM_ORDER.includes(targetRoom) || targetRoom === currentRoom) {
+      if (typeof onDone === "function") onDone();
+      return;
+    }
     const canvas = $("#roomCanvas");
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const outClass = direction === "prev" ? "is-switching-right" : "is-switching-left";
@@ -267,6 +270,7 @@
 
     if (!canvas || reduced) {
       renderRoom(targetRoom);
+      if (typeof onDone === "function") requestAnimationFrame(onDone);
       return;
     }
     clearTimeout(roomSwitchTimer);
@@ -274,6 +278,7 @@
     roomSwitchTimer = setTimeout(() => {
       renderRoom(targetRoom);
       canvas.classList.remove(outClass);
+      if (typeof onDone === "function") requestAnimationFrame(onDone);
     }, 170);
   }
 
@@ -381,6 +386,17 @@
       if (fallback) fallback.hidden = true;
       loader.classList.remove("is-timeout");
       loader.classList.add("is-done");
+      // Allow ESC inside same-origin subpages (kids, garage, todo, subscriptions) to close theater
+      try {
+        const fw = frame.contentWindow;
+        if (fw && fw.document) {
+          fw.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape" && !ev.defaultPrevented && !backdrop.hidden) {
+              closeTheater();
+            }
+          });
+        }
+      } catch {}
     };
     theaterLoadTimer = setTimeout(() => {
       if (!loader.classList.contains("is-done")) {
@@ -551,8 +567,32 @@
     return ddayItems.concat(filteredAuto);
   }
 
+  let remoteTodoOpenCount = null;
+  let todoGlanceFetched = false;
+  async function fetchGlanceTodoCount() {
+    if (todoGlanceFetched) return;
+    todoGlanceFetched = true;
+    const cfg = window.MSRECORD_FIREBASE_CONFIG || {};
+    if (!cfg.projectId || !cfg.apiKey) return;
+    const dbId = cfg.databaseId || "(default)";
+    try {
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/msrecord_todo/board?key=${cfg.apiKey}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return;
+      const doc = await res.json();
+      const arr = doc && doc.fields && doc.fields.notes && doc.fields.notes.arrayValue && doc.fields.notes.arrayValue.values;
+      if (Array.isArray(arr)) {
+        remoteTodoOpenCount = arr.filter((v) => {
+          const done = v && v.mapValue && v.mapValue.fields && v.mapValue.fields.done;
+          return !(done && done.booleanValue === true);
+        }).length;
+        updateTodayGlance();
+      }
+    } catch {}
+  }
+
   function updateTodayGlance() {
-    // 1. To-Do remaining count from localStorage (updated live when todo board syncs)
+    // 1. To-Do remaining count: prefer local cache once synced, else lightweight Firestore REST GET
     const todoEl = $("#glanceTodoVal");
     if (todoEl) {
       let todoOpen = null;
@@ -560,7 +600,9 @@
         const raw = JSON.parse(localStorage.getItem("msrecord:todo-notes-v1") || "null");
         if (Array.isArray(raw)) todoOpen = raw.filter((n) => n && !n.done).length;
       } catch {}
-      todoEl.textContent = todoOpen === null ? "열기" : `${todoOpen}건`;
+      const displayCount = todoOpen !== null ? todoOpen : remoteTodoOpenCount;
+      todoEl.textContent = displayCount === null ? "열기" : `${displayCount}건`;
+      if (todoOpen === null && !todoGlanceFetched) fetchGlanceTodoCount();
     }
     // 2. Nearest upcoming D-Day (manual + auto-synced)
     const ddayEl = $("#glanceDdayVal");
@@ -591,11 +633,12 @@
     const ddayBtn = $("#glanceDdayBtn");
     if (ddayBtn) {
       ddayBtn.addEventListener("click", () => {
-        if (currentRoom !== "main") switchRoom("main", "prev");
-        requestAnimationFrame(() => {
+        const scrollToDday = () => {
           const sec = $("#ddaySection");
-          if (sec) sec.scrollIntoView({ behavior: "smooth", block: "center" });
-        });
+          if (sec && !sec.hidden) sec.scrollIntoView({ behavior: "smooth", block: "center" });
+        };
+        if (currentRoom !== "main") switchRoom("main", "prev", true, scrollToDday);
+        else scrollToDday();
       });
     }
     const devBtn = $("#glanceDevBtn");
