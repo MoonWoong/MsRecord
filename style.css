@@ -654,7 +654,7 @@ html[data-theme="night"] .dday-sync-badge.is-local {
 /* Room Object Cards */
 .objects-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1445,7 +1445,7 @@ body.theater-open {
 }
 
 /* Responsive */
-@media (max-width: 1120px) {
+@media (max-width: 1240px) {
   .objects-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

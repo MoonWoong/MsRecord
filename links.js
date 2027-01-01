@@ -73,6 +73,18 @@
       hotspot: { left: 28, top: 52, width: 14.5, height: 26.5, pinX: 50, pinY: 82 }
     },
     {
+      id: "subs",
+      title: "구독 · 고정지출 보드",
+      shortLabel: "Budget",
+      category: "Budget",
+      url: "subscriptions.html",
+      image: "assets/obj-subs.jpg",
+      description: "OTT · AI 툴 · 통신비 · 보험 · 대출 이자의 결제일과 해지 검토일을 달력·스티커로 가볍게 정리.",
+      hint: "보조 책상 위 서류·메모를 누르면 구독 보드가 화면 안에 열려요.",
+      color: "#7a5ea8",
+      hotspot: { left: 54.5, top: 51, width: 11.4, height: 30, pinX: 52, pinY: 36 }
+    },
+    {
       id: "karaoke",
       title: "남자 보컬 추천곡",
       shortLabel: "Vocal",
@@ -82,7 +94,7 @@
       description: "TJ·금영 번호 복사, 초성 검색, 키 조절·개인 메모, 랜덤 선곡을 담은 VocalMaster.",
       hint: "노래 부스를 누르면 노래방 페이지가 화면 안에 열려요.",
       color: "#5e6da8",
-      hotspot: { left: 60, top: 35, width: 21, height: 41, pinX: 48, pinY: 22 }
+      hotspot: { left: 66.2, top: 38, width: 15.2, height: 38, pinX: 46, pinY: 22 }
     },
     {
       id: "courses",

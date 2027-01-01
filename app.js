@@ -137,8 +137,8 @@
     if (roomId === "main") {
       return {
         heading: "Room Objects",
-        image: "assets/room-bg.png",
-        alt: "냉장고, 달력 할일목록, 러닝 벤치, 노래 부스, 동네 지도 보드가 놓인 편안한 방 일러스트",
+        image: "assets/room-bg.jpg",
+        alt: "냉장고, 달력 할일목록, 러닝 벤치, 서류 보조 책상, 노래 부스, 동네 지도 보드가 놓인 편안한 방 일러스트",
         objects: Array.isArray(window.ROOM_OBJECTS) ? window.ROOM_OBJECTS : []
       };
     }
@@ -577,21 +577,6 @@
     // 3. Dev memo count
     const devEl = $("#glanceDevVal");
     if (devEl) devEl.textContent = `${devNotes.filter((n) => !n.done).length}건`;
-
-    // 4. Subscriptions monthly estimate
-    const subsEl = $("#glanceSubsVal");
-    if (subsEl) {
-      let subsText = "열기";
-      try {
-        const raw = JSON.parse(localStorage.getItem("msrecord:subs-v1") || "null");
-        if (Array.isArray(raw) && raw.length) {
-          const active = raw.filter((s) => s && s.active !== false);
-          const mo = Math.round(active.reduce((sum, s) => sum + ((Number(s.amount) || 0) / (s.cycle === "yearly" ? 12 : 1)), 0));
-          subsText = `${active.length}건 · ₩${mo.toLocaleString()}`;
-        }
-      } catch {}
-      subsEl.textContent = subsText;
-    }
   }
 
   function initTodayGlance() {
@@ -616,15 +601,8 @@
     const devBtn = $("#glanceDevBtn");
     if (devBtn) devBtn.addEventListener("click", openDevMemo);
 
-    const subsBtn = $("#glanceSubsBtn");
-    if (subsBtn) {
-      subsBtn.addEventListener("click", () => {
-        openTheater({ title: "구독 · 고정지출 보드", url: "subscriptions.html", color: "#7a5ea8" });
-      });
-    }
-
     window.addEventListener("storage", (e) => {
-      if (e.key === "msrecord:todo-notes-v1" || e.key === DDAY_KEY || e.key === "msrecord:subs-v1") updateTodayGlance();
+      if (e.key === "msrecord:todo-notes-v1" || e.key === DDAY_KEY) updateTodayGlance();
     });
     updateTodayGlance();
   }
