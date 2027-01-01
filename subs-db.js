@@ -25,7 +25,7 @@
 
   const COLLECTION = "msrecord_subs";
   const DOC_ID = "board";
-  const VALID_CATS = ["OTT", "AI·개발", "통신·클라우드", "보험", "대출·이자", "기타"];
+  const VALID_CATS = ["OTT", "AI·개발", "통신·클라우드", "음식·배달", "보험", "대출·이자", "기타"];
   const MAX_ITEMS = 200;
 
   let ctx = null;
