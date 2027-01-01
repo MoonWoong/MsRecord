@@ -116,18 +116,33 @@ window.DevNotesDB = {
     await fs.deleteDoc(fs.doc(db, "devNotes", id));
   },
 
-  async importNotes(notes) {
-    const { fs, col } = await ensureReady();
+  async importNotes(notes, existingNotes = []) {
+    const { db, fs, col } = await ensureReady();
+    const seen = new Set();
+    for (const ex of Array.isArray(existingNotes) ? existingNotes : []) {
+      if (!ex || !ex.body) continue;
+      const key = `${String(ex.title || "").trim()}\0${String(ex.body || "").trim()}`;
+      seen.add(key);
+    }
+
+    const toAdd = [];
+    let skipped = 0;
     for (const n of notes) {
       if (!n || !n.body) continue;
       const body = String(n.body).trim().slice(0, 10000);
       if (!body) continue;
       const title = String(n.title || body.split("\n")[0]).trim().slice(0, 120) || "메모";
+      const key = `${title}\0${body}`;
+      if (seen.has(key)) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(key);
       const kind = ["prompt", "idea", "fix"].includes(n.kind) ? n.kind : "prompt";
       const project = ["전체", "MsRecord", "Kitchen", "To-Do", "Running", "Vocal", "Local"].includes(n.project)
         ? n.project
         : "전체";
-      await fs.addDoc(col, {
+      toAdd.push({
         title,
         body,
         kind,
@@ -137,6 +152,16 @@ window.DevNotesDB = {
         updatedAt: fs.serverTimestamp()
       });
     }
+
+    const CHUNK = 450;
+    for (let i = 0; i < toAdd.length; i += CHUNK) {
+      const batch = fs.writeBatch(db);
+      for (const item of toAdd.slice(i, i + CHUNK)) {
+        batch.set(fs.doc(col), item);
+      }
+      await batch.commit();
+    }
+    return { added: toAdd.length, skipped };
   }
 };
 

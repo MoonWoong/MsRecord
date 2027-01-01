@@ -17,7 +17,7 @@
   "use strict";
 
   const FIREBASE_VERSION = "11.4.0";
-  const CONFIG = {
+  const FALLBACK_CONFIG = {
     apiKey: "AIzaSyA7SqoBI6XmzFpO_SvC2ItDHWIkedxn0Kg",
     authDomain: "elated-pattern-rmn89.firebaseapp.com",
     projectId: "elated-pattern-rmn89",
@@ -26,6 +26,9 @@
     appId: "1:428095091634:web:4d12ec01e8098747236aab",
     databaseId: "ai-studio-77005e2c-8f9d-407a-868e-4f72a987475c"
   };
+  const CONFIG = (window.MSRECORD_FIREBASE_CONFIG && window.MSRECORD_FIREBASE_CONFIG.projectId)
+    ? window.MSRECORD_FIREBASE_CONFIG
+    : FALLBACK_CONFIG;
   const COLLECTION = "msrecord_todo";
   const BOARD_DOC = "board";
   const MAX_NOTES = 500;

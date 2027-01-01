@@ -1010,6 +1010,34 @@ body.theater-open {
   opacity: 0;
 }
 
+.theater-loader.is-timeout {
+  pointer-events: auto;
+}
+
+.theater-loader.is-timeout .theater-spinner {
+  display: none;
+}
+
+.theater-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  color: #f3ece1;
+  font-size: 14px;
+}
+
+.theater-fallback p {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.theater-fallback[hidden] {
+  display: none;
+}
+
 .theater-spinner {
   width: 30px;
   height: 30px;

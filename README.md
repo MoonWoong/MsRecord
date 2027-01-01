@@ -1,22 +1,29 @@
 # M's Record
 
-소소한 기록들과 자주 머무는 사이트 링크들을 모아두는 **개인 다이어리형 중앙 허브 페이지**입니다.
-별도의 빌드 도구 없이 순수 HTML / CSS / JavaScript로 만들어져 **GitHub Pages**에 바로 올릴 수 있습니다.
+편안한 방 일러스트 속 5개 오브젝트를 눌러 자주 쓰는 개인 도구로 이동하는 **중앙 허브 페이지**입니다.
+별도의 빌드 도구 없이 순수 HTML / CSS / JavaScript로 동작하며, **Netlify / Vercel** 이중 호스팅 및 **Google AI Studio(Node `server.js`)** 실행을 모두 지원합니다.
 
-## 구성 파일
+## 구성 공간 (Room Objects)
 
-- `index.html` — 메인 페이지 구조
-- `style.css` — 종이 다이어리 / 밤 책상 테마 스타일
-- `links.js` — 기본 링크 목록 (여기만 수정하면 모든 기기에 반영됩니다)
-- `app.js` — 카테고리 필터, 검색, 한 줄 메모, 링크 추가/수정/내보내기 기능
+- **Kitchen** — CookMaster 냉장고를 부탁해 (외부: Vercel)
+- **To-Do** — 할 일 스티커 보드 (`todo.html`, Firestore 실시간 동기화)
+- **Running** — PaceMaster 러닝일지 (외부: Netlify / Vercel 호스트 자동 분기)
+- **Vocal** — VocalMaster 남자 보컬 추천곡 (외부: Netlify / Vercel 호스트 자동 분기)
+- **Local** — CourseMaster 동네 맛집·러닝·산책 코스 (외부: Netlify / Vercel 호스트 자동 분기)
 
-## 링크 수정 방법
+## 주요 파일
 
-1. **영구 반영**: `links.js` 파일의 `window.DEFAULT_LINKS` 배열을 수정한 뒤 GitHub에 커밋합니다.
-2. **브라우저에서 먼저 정리하기**: 페이지 우측 상단의 **`+ 링크 추가`**로 편집한 다음, **`links.js 코드 복사`** 버튼을 눌러 `links.js`에 붙여넣습니다.
+- `index.html` / `style.css` / `app.js` — 인터랙티브 방 허브, 영화관 모드 뷰어, Paper/Night 테마, 개발자 메모 모달
+- `links.js` — 호스트 자동 분기 URL 및 Room Objects 메타데이터
+- `todo.html` / `todo-db.js` — 할 일 스티커 보드 및 Firestore(`msrecord_todo/board`) 실시간 동기화
+- `firebase-config.js` / `firebase-notes.js` — 개발자 메모(`devNotes`) Firestore 실시간 동기화 (Firebase Web SDK `11.4.0`)
+- `firestore.rules` — 공용 DB(`elated-pattern-rmn89`) 통합 보안 규칙
+- `manifest.webmanifest` / `assets/` — PWA 매니페스트 및 소파 아이콘(`favicon.svg`, `apple-touch-icon.png`, `icon-192/512.png`)
+- `server.js` — 정적 허용 파일만 서빙하는 Express 서버 (미존재 정적 확장자 404 반환)
 
-## GitHub Pages 배포 방법
+## 로컬 실행
 
-1. GitHub 저장소의 **Settings → Pages** 이동
-2. **Source**를 `Deploy from a branch`로 선택
-3. Branch를 `main` / `/ (root)`로 지정하고 **Save**
+```bash
+npm start
+# 기본 포트: http://localhost:3000
+```

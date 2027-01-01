@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>M's Record — 할일 스티커 보드</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -126,6 +129,76 @@
       color: var(--muted);
     }
     .stat-pill b { color: var(--ink); }
+    .theme-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--board);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-pill:hover { border-color: var(--accent); }
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .backup-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--accent) 12%, var(--board));
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+      font-size: 13px;
+    }
+    .backup-banner[hidden] { display: none; }
+    .backup-banner-btns { display: inline-flex; gap: 6px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--board);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+    .toast-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      text-decoration: underline;
+    }
 
     /* Composer */
     .composer {
@@ -487,8 +560,20 @@
         <span class="stat-pill">기한 있음 <b id="statDue">0</b></span>
         <span class="stat-pill">완료 <b id="statDone">0</b></span>
         <span class="stat-pill">DB <b id="statSync">연결 중…</b></span>
+        <button id="themeToggle" class="theme-pill" type="button" title="분위기 전환 (낮 / 밤)">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="themeLabel">Paper</span>
+        </button>
       </div>
     </header>
+
+    <div id="backupBanner" class="backup-banner" hidden>
+      <span id="backupBannerText"></span>
+      <div class="backup-banner-btns">
+        <button id="backupRestoreBtn" class="btn-save" type="button">클라우드로 복원</button>
+        <button id="backupDismissBtn" class="btn-ghost" type="button">무시</button>
+      </div>
+    </div>
 
     <form id="noteForm" class="composer">
       <div class="composer-main">
@@ -545,10 +630,18 @@
     </form>
   </div>
 
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" class="toast-btn" type="button" hidden>실행취소</button>
+  </div>
+
+  <script src="firebase-config.js"></script>
   <script src="todo-db.js"></script>
   <script>
     (() => {
       const KEY = "msrecord:todo-notes-v1";
+      const BACKUP_KEY = "msrecord:todo-notes-backup";
+      const THEME_KEY = "msrecord:theme";
       const COLORS = [
         { id: "butter", bg: "#fff2b2" },
         { id: "peach",  bg: "#ffd8c4" },
@@ -674,13 +767,17 @@
             }
 
             // The cloud board exists, so it is authoritative even when it is empty
-            // (e.g. every note was cleared on another device). Never re-upload stale local notes.
+            // (e.g. every note was cleared on another device). Never silently wipe local notes:
+            // keep a backup copy and let the user restore if desired.
             setMigratedFlag();
             if (remote.length === 0) {
               if (!snap.fromCache && notes.length > 0) {
+                try { localStorage.setItem(BACKUP_KEY, JSON.stringify(notes)); } catch {}
+                const count = notes.length;
                 notes = [];
                 saveNotesLocal();
                 render();
+                showBackupBanner(count);
               }
               if (cloudReady) setSyncState("live");
               return;
@@ -774,7 +871,7 @@
           const card = document.createElement("article");
           card.className = "note" + (n.done ? " is-done" : "");
           card.style.setProperty("--note-bg", colorBg(n.color));
-          const tiltIdx = (typeof n.tilt === "number" ? n.tilt : idx) % TILTS.length;
+          const tiltIdx = Math.abs(Math.trunc(typeof n.tilt === "number" ? n.tilt : idx)) % TILTS.length;
           card.style.setProperty("--tilt", `${TILTS[tiltIdx]}deg`);
 
           const txt = document.createElement("p");
@@ -821,9 +918,19 @@
           delBtn.textContent = "×";
           delBtn.title = "삭제";
           delBtn.addEventListener("click", () => {
+            const removed = n;
+            const removedIdx = notes.findIndex((x) => x.id === n.id);
             notes = notes.filter((x) => x.id !== n.id);
             saveNotes();
             render();
+            showToast("스티커를 삭제했어요", () => {
+              if (!notes.some((x) => x.id === removed.id)) {
+                notes.splice(Math.max(0, Math.min(removedIdx, notes.length)), 0, removed);
+                saveNotes();
+                render();
+                showToast("삭제한 스티커를 복원했어요");
+              }
+            });
           });
 
           acts.append(editBtn, delBtn);
@@ -896,9 +1003,84 @@
         render();
       });
 
+      function showToast(msg, onUndo) {
+        const el = $("#toast");
+        const txt = $("#toastText");
+        const btn = $("#toastUndo");
+        clearTimeout(showToast._t);
+        txt.textContent = msg;
+        if (typeof onUndo === "function") {
+          btn.hidden = false;
+          btn.onclick = () => {
+            el.classList.remove("is-show");
+            clearTimeout(showToast._t);
+            onUndo();
+          };
+        } else {
+          btn.hidden = true;
+          btn.onclick = null;
+        }
+        el.classList.add("is-show");
+        showToast._t = setTimeout(() => {
+          el.classList.remove("is-show");
+        }, typeof onUndo === "function" ? 5500 : 2200);
+      }
+
+      function showBackupBanner(count) {
+        const banner = $("#backupBanner");
+        const text = $("#backupBannerText");
+        if (!banner || !text) return;
+        text.textContent = `원격 보드가 비어 있어 기존 로컬 메모 ${count}건을 임시 백업했어요.`;
+        banner.hidden = false;
+      }
+
+      function applyTheme(theme) {
+        const next = theme === "night" ? "night" : "paper";
+        document.documentElement.setAttribute("data-theme", next);
+        const label = $("#themeLabel");
+        if (label) label.textContent = next === "night" ? "Night" : "Paper";
+        try { localStorage.setItem(THEME_KEY, next); } catch {}
+      }
+
+      $("#themeToggle").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") === "night" ? "night" : "paper";
+        applyTheme(cur === "night" ? "paper" : "night");
+      });
+      applyTheme(document.documentElement.getAttribute("data-theme") === "night" ? "night" : "paper");
+
+      $("#backupRestoreBtn").addEventListener("click", () => {
+        try {
+          const raw = localStorage.getItem(BACKUP_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            notes = parsed;
+            saveNotes();
+            render();
+            localStorage.removeItem(BACKUP_KEY);
+            showToast(`${notes.length}건을 클라우드로 복원했어요`);
+          }
+        } catch {}
+        $("#backupBanner").hidden = true;
+      });
+      $("#backupDismissBtn").addEventListener("click", () => {
+        try { localStorage.removeItem(BACKUP_KEY); } catch {}
+        $("#backupBanner").hidden = true;
+      });
+
       $("#editCancel").addEventListener("click", closeEdit);
       $("#editBg").addEventListener("click", (e) => {
         if (e.target.id === "editBg") closeEdit();
+      });
+      $("#editText").addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          e.preventDefault();
+          $("#editForm").requestSubmit();
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !$("#editBg").hidden) {
+          closeEdit();
+        }
       });
       $("#editForm").addEventListener("submit", (e) => {
         e.preventDefault();

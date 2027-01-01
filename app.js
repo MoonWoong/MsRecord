@@ -3,6 +3,8 @@
   const $ = (sel) => document.querySelector(sel);
   let lastFocusedBeforeTheater = null;
   let lastFocusedBeforeDevMemo = null;
+  let theaterCloseTimer = null;
+  let theaterLoadTimer = null;
 
   function setActiveSpot(id) {
     document.querySelectorAll(".hotspot[data-id]").forEach((el) => {
@@ -140,23 +142,44 @@
     const backdrop = $("#theaterModal");
     const frame = $("#theaterFrame");
     const loader = $("#theaterLoader");
+    const fallback = $("#theaterFallback");
+    const fallbackLink = $("#theaterFallbackLink");
     const titleEl = $("#theaterTitle");
     const dotEl = $("#theaterDot");
     const newTabEl = $("#theaterNewTab");
 
-    lastFocusedBeforeTheater = document.activeElement;
+    clearTimeout(theaterCloseTimer);
+    clearTimeout(theaterLoadTimer);
+    theaterCloseTimer = null;
+    theaterLoadTimer = null;
+
+    if (backdrop.hidden) {
+      lastFocusedBeforeTheater = document.activeElement;
+    }
     titleEl.textContent = obj.title;
     dotEl.style.setProperty("--spot-color", obj.color || "#d8a24a");
     newTabEl.href = obj.url;
-    loader.classList.remove("is-done");
+    if (fallbackLink) fallbackLink.href = obj.url;
+    if (fallback) fallback.hidden = true;
+    loader.classList.remove("is-done", "is-timeout");
 
     backdrop.hidden = false;
     document.body.classList.add("theater-open");
     requestAnimationFrame(() => backdrop.classList.add("is-open"));
 
     frame.onload = () => {
+      clearTimeout(theaterLoadTimer);
+      theaterLoadTimer = null;
+      if (fallback) fallback.hidden = true;
+      loader.classList.remove("is-timeout");
       loader.classList.add("is-done");
     };
+    theaterLoadTimer = setTimeout(() => {
+      if (!loader.classList.contains("is-done")) {
+        loader.classList.add("is-timeout");
+        if (fallback) fallback.hidden = false;
+      }
+    }, 10000);
     frame.src = obj.url;
     $("#theaterClose").focus();
   }
@@ -164,10 +187,19 @@
   function closeTheater() {
     const backdrop = $("#theaterModal");
     const frame = $("#theaterFrame");
+    const loader = $("#theaterLoader");
+    const fallback = $("#theaterFallback");
     if (backdrop.hidden) return;
+    clearTimeout(theaterCloseTimer);
+    clearTimeout(theaterLoadTimer);
+    theaterLoadTimer = null;
+    frame.onload = null;
+    if (fallback) fallback.hidden = true;
+    loader.classList.remove("is-timeout");
     backdrop.classList.remove("is-open");
     document.body.classList.remove("theater-open");
-    setTimeout(() => {
+    theaterCloseTimer = setTimeout(() => {
+      theaterCloseTimer = null;
       backdrop.hidden = true;
       frame.src = "about:blank";
       if (lastFocusedBeforeTheater && typeof lastFocusedBeforeTheater.focus === "function") {
@@ -504,11 +536,12 @@
 
     $("#devExportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), notes: devNotes }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = "msrecord-dev-notes.json";
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       setDevStatus("백업 JSON 파일을 저장했어요.");
     });
 
@@ -519,6 +552,7 @@
     $("#devImportInput").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const inputEl = e.target;
       const reader = new FileReader();
       reader.onload = async () => {
         try {
@@ -529,13 +563,23 @@
           const parsed = JSON.parse(String(reader.result));
           const notes = Array.isArray(parsed) ? parsed : parsed.notes;
           if (!Array.isArray(notes)) throw new Error("invalid");
-          await window.DevNotesDB.importNotes(notes);
-          setDevStatus(`${notes.length}건의 메모를 DB로 가져왔어요!`, "online");
+          const result = await window.DevNotesDB.importNotes(notes, devNotes);
+          if (result && typeof result.added === "number") {
+            const skipMsg = result.skipped > 0 ? ` (중복 ${result.skipped}건 제외)` : "";
+            setDevStatus(`${result.added}건의 메모를 DB로 가져왔어요!${skipMsg}`, "online");
+          } else {
+            setDevStatus(`${notes.length}건의 메모를 DB로 가져왔어요!`, "online");
+          }
         } catch (err) {
           console.error("Import error:", err);
           setDevStatus("JSON 불러오기 실패 — 파일 형식/DB 연결을 확인해 주세요.", "error");
         }
-        e.target.value = "";
+      };
+      reader.onerror = () => {
+        setDevStatus("파일을 읽지 못했어요. 다시 시도해 주세요.", "error");
+      };
+      reader.onloadend = () => {
+        inputEl.value = "";
       };
       reader.readAsText(file);
     });

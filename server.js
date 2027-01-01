@@ -41,7 +41,7 @@ app.get('/', (_req, res) => {
 });
 
 app.use((req, res, next) => {
-  if (req.path.startsWith('/assets/')) {
+  if (req.path.startsWith('/assets/') || /\.[^/]+$/.test(req.path)) {
     return res.status(404).end();
   }
   if (req.method === 'GET' || req.method === 'HEAD') {
